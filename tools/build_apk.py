@@ -39,6 +39,7 @@ OUT_APK = ROOT / "work" / "Machlator.apk"
 VARIANTS = {
     "ludashi": ("com.ludashi.benchmark", "Machlator LD", "ld", ROOT / "work" / "Machlator-ludashi.apk"),
     "pubg": ("com.tencent.ig", "Machlator PG", "pg", ROOT / "work" / "Machlator-pubg.apk"),
+    "nba2k26": ("com.lukeace23.nba2k26ae", "NBA 2K26 AE", "", ROOT / "work" / "NBA2K26-AE.apk"),
 }
 # Object files and dependency lists survive between builds (WORK is wiped every time): only translation units whose
 # source, headers or flags changed are compiled again.
