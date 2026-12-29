@@ -1,0 +1,443 @@
+diff --git a/android-app/src/main/kotlin/com/K1rAQu/Machlator/ControlPainter.kt b/android-app/src/main/kotlin/com/K1rAQu/Machlator/ControlPainter.kt
+index 8bb9f4c..92d684b 100644
+--- a/android-app/src/main/kotlin/com/K1rAQu/Machlator/ControlPainter.kt
++++ b/android-app/src/main/kotlin/com/K1rAQu/Machlator/ControlPainter.kt
+@@ -1,6 +1,7 @@
+ package com.K1rAQu.Machlator
+ 
+ import android.content.Context
++import android.graphics.Bitmap
+ import android.graphics.Canvas
+ import android.graphics.CornerPathEffect
+ import android.graphics.DashPathEffect
+@@ -89,14 +90,64 @@ class ControlPainter {
+         am = (it.el.alpha / 100f).let { a -> if (editing) max(a, 0.45f) else a }
+         when {
+             it.isTouchpad -> drawTouchpad(canvas, it)
+-            it.isDpad -> drawDpad(canvas, it)
++            it.isDpad -> if (!skinDpad(canvas, it)) drawDpad(canvas, it)
+             it.isStick -> drawStick(canvas, it, radius)
+             it.isService -> drawService(canvas, it, active)
+-            else -> drawButton(canvas, it, active)
++            else -> if (!skinButton(canvas, it, active)) drawButton(canvas, it, active)
+         }
+         am = 1f
+     }
+ 
++    // ---------------------------------------------------------------- skin pictures
++
++    private val picture = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
++
++    /** [b] centred at ([x], [y]), as large as fits in the half sizes, its proportions kept. */
++    private fun image(canvas: Canvas, b: Bitmap, x: Float, y: Float, hw: Float, hh: Float) {
++        val k = min(hw * 2f / b.width, hh * 2f / b.height)
++        inner.set(x - b.width * k / 2f, y - b.height * k / 2f, x + b.width * k / 2f, y + b.height * k / 2f)
++        picture.alpha = (255 * am).toInt().coerceIn(0, 255)
++        canvas.drawBitmap(b, null, inner, picture)
++    }
++
++    private fun skinButton(canvas: Canvas, it: ControlsEngine.Item, active: Boolean): Boolean {
++        val el = it.el
++        if (el.bind != ControlElement.Bind.PAD_BUTTON || el.kind != ControlElement.Kind.BUTTON || el.codes.size != 1) return false
++        if (layerOn && el.alt != null) return false
++        val slot = SkinPack.slot(el.codes[0]) ?: return false
++        val normal = Skin.get(slot) ?: return false
++        val down = it.pressed || it.running || active
++        image(canvas, (if (down) Skin.get(slot + "_pressed") else null) ?: normal, it.cx, it.cy, it.hw, it.hh)
++        return true
++    }
++
++    private fun skinDpad(canvas: Canvas, d: ControlsEngine.Item): Boolean {
++        if (d.el.bind != ControlElement.Bind.PAD_DPAD) return false
++        val b = Skin.get("dpad") ?: return false
++        val r = min(d.hw, d.hh)
++        image(canvas, b, d.cx, d.cy, r, r)
++        // The pack has no pressed picture: a tint marks the direction.
++        fill.color = c(accentOf(d.el), 0x99)
++        for (arm in 0..3) if (armOn(d, arm)) canvas.drawCircle(d.cx + ARM_X[arm] * r * 0.64f, d.cy + ARM_Y[arm] * r * 0.64f, r * 0.26f, fill)
++        return true
++    }
++
++    private fun skinStick(canvas: Canvas, s: ControlsEngine.Item, x: Float, y: Float, radius: Float): Boolean {
++        val side = when (s.el.bind) {
++            ControlElement.Bind.PAD_STICK_LEFT -> "stick_l"
++            ControlElement.Bind.PAD_STICK_RIGHT -> "stick_r"
++            else -> return false
++        }
++        val base = Skin.get(side + "_base") ?: return false
++        val knob = Skin.get(side + "_knob") ?: return false
++        val held = s.pointer >= 0
++        image(canvas, base, x, y, radius, radius)
++        val k = radius * 0.46f
++        val top = (if (held) Skin.get(side + "_knob_pressed") else null) ?: knob
++        image(canvas, top, x + s.nx * (radius - k * 0.45f), y - s.ny * (radius - k * 0.45f), k, k)
++        return true
++    }
++
+     // ---------------------------------------------------------------- buttons
+ 
+     private fun cornerRadius(it: ControlsEngine.Item): Float {
+@@ -470,6 +521,10 @@ class ControlPainter {
+         am *= quiet
+         val ox = if (held) s.ox else s.cx
+         val oy = if (held) s.oy else s.cy
++        if (skinStick(canvas, s, ox, oy, radius)) {
++            am = keep
++            return
++        }
+         fill.color = if (preview) c(WHITE, 0x1A) else c(GLASS, 0x52)
+         canvas.drawCircle(ox, oy, radius, fill)
+         val atEdge = s.edgeHeld != null
+diff --git a/android-app/src/main/kotlin/com/K1rAQu/Machlator/ControlsView.kt b/android-app/src/main/kotlin/com/K1rAQu/Machlator/ControlsView.kt
+index 39e0362..795997f 100644
+--- a/android-app/src/main/kotlin/com/K1rAQu/Machlator/ControlsView.kt
++++ b/android-app/src/main/kotlin/com/K1rAQu/Machlator/ControlsView.kt
+@@ -58,6 +58,8 @@ class ControlsView(ctx: Context, private val offline: Boolean = false) : View(ct
+     val engine = ControlsEngine(this)
+     private val painter = ControlPainter()
+ 
++    init { Skin.load(ctx) }
++
+     var profile: ControlProfile? = null
+         set(v) {
+             field = v
+diff --git a/android-app/src/main/kotlin/com/K1rAQu/Machlator/LayoutGallery.kt b/android-app/src/main/kotlin/com/K1rAQu/Machlator/LayoutGallery.kt
+index 544c008..84052ee 100644
+--- a/android-app/src/main/kotlin/com/K1rAQu/Machlator/LayoutGallery.kt
++++ b/android-app/src/main/kotlin/com/K1rAQu/Machlator/LayoutGallery.kt
+@@ -76,6 +76,8 @@ class LayoutGallery(
+ ) {
+     val root: LinearLayout = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+ 
++    init { Skin.load(activity) }
++
+     private fun dp(v: Int) = (v * activity.resources.displayMetrics.density).toInt()
+ 
+     private fun typeName(t: ControlProfile.Type): String =
+@@ -98,6 +100,12 @@ class LayoutGallery(
+     }
+ 
+     /** Adds the layouts a JSON text holds and puts the first of them to use. False: the text holds no layout. */
++    fun skinImported(count: Int) {
++        val message = if (count > 0) str(R.string.skin_imported, count) else str(R.string.skin_no_pictures)
++        Toast.makeText(activity, message, Toast.LENGTH_SHORT).show()
++        refresh()
++    }
++
+     fun importText(text: String): Boolean {
+         val all = profiles()
+         val added = all.importText(text)
+@@ -246,10 +254,12 @@ class LayoutGallery(
+             importText(ControlStore.clipboardText(activity))
+             return
+         }
+-        Sheet.show(activity, str(R.string.import_a_layout), listOf(
++        val items = mutableListOf(
+             Sheet.Item(Icon.COPY, str(R.string.paste_from_clipboard)) { importText(ControlStore.clipboardText(activity)) },
+             Sheet.Item(Icon.FOLDER, str(R.string.load_from_a_file)) { file() },
+-        ))
++        )
++        if (Skin.isLoaded) items.add(Sheet.Item(Icon.TRASH, str(R.string.remove_button_skin)) { Skin.remove(activity); refresh() })
++        Sheet.show(activity, str(R.string.import_a_layout), items)
+     }
+ 
+     // ---------------------------------------------------------------- a new one
+diff --git a/android-app/src/main/kotlin/com/K1rAQu/Machlator/MainActivity.kt b/android-app/src/main/kotlin/com/K1rAQu/Machlator/MainActivity.kt
+index c7fd1ef..149953d 100644
+--- a/android-app/src/main/kotlin/com/K1rAQu/Machlator/MainActivity.kt
++++ b/android-app/src/main/kotlin/com/K1rAQu/Machlator/MainActivity.kt
+@@ -416,6 +416,7 @@ class MainActivity : Activity(), TurnedScreen {
+                 }, REQ_EXPORT_LAYOUT)
+             },
+             onImportFile = {
++                onSkinFile = { count -> block.skinImported(count) }
+                 onLayoutFile = { text ->
+                     // The list as it is on disk now: the game may have changed it since this screen was built.
+                     profiles = ControlStore.load(this)
+@@ -841,6 +842,7 @@ class MainActivity : Activity(), TurnedScreen {
+     /** A control layout on its way to a file the player is picking, and what takes the text of a file they picked. */
+     private var layoutExportText: String? = null
+     private var onLayoutFile: ((String) -> Unit)? = null
++    private var onSkinFile: ((Int) -> Unit)? = null
+ 
+     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+         super.onActivityResult(requestCode, resultCode, data)
+@@ -861,6 +863,15 @@ class MainActivity : Activity(), TurnedScreen {
+                     Toast.LENGTH_SHORT).show()
+             }
+             REQ_IMPORT_LAYOUT -> {
++                // A skin pack (.mskin, .pnc, .zip) is a ZIP and starts with "PK"; a layout is JSON text.
++                val zip = runCatching {
++                    contentResolver.openInputStream(uri)?.use { it.read() == 'P'.code && it.read() == 'K'.code } == true
++                }.getOrDefault(false)
++                if (zip) {
++                    val count = runCatching { contentResolver.openInputStream(uri)?.use { Skin.install(this, it) } }.getOrNull() ?: 0
++                    onSkinFile?.invoke(count)
++                    return
++                }
+                 // A layout is a few kilobytes; a file far larger than that is not one.
+                 val text = runCatching {
+                     contentResolver.openInputStream(uri)?.use { s ->
+diff --git a/android-app/src/main/kotlin/com/K1rAQu/Machlator/Skin.kt b/android-app/src/main/kotlin/com/K1rAQu/Machlator/Skin.kt
+new file mode 100644
+index 0000000..66514de
+--- /dev/null
++++ b/android-app/src/main/kotlin/com/K1rAQu/Machlator/Skin.kt
+@@ -0,0 +1,51 @@
++package com.K1rAQu.Machlator
++
++import android.content.Context
++import android.graphics.Bitmap
++import android.graphics.BitmapFactory
++import java.io.File
++import java.io.InputStream
++
++/** The imported skin of the on-screen gamepad: its folder and its decoded pictures. */
++object Skin {
++    private const val MAX_SIDE = 1024
++
++    @Volatile private var images: Map<String, Bitmap> = emptyMap()
++
++    val isLoaded: Boolean get() = images.isNotEmpty()
++
++    private fun dir(ctx: Context) = File(ctx.filesDir, "skin")
++
++    fun get(slot: String): Bitmap? = images[slot]
++
++    fun load(ctx: Context) {
++        images = dir(ctx).listFiles().orEmpty().mapNotNull { file ->
++            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
++            BitmapFactory.decodeFile(file.path, bounds)
++            if (bounds.outWidth !in 1..MAX_SIDE || bounds.outHeight !in 1..MAX_SIDE) null
++            else BitmapFactory.decodeFile(file.path)?.let { file.nameWithoutExtension to it }
++        }.toMap()
++    }
++
++    /** Replaces the skin with the pack in [input]. Returns how many pictures it has; 0 keeps the old skin. */
++    fun install(ctx: Context, input: InputStream): Int {
++        val staging = File(ctx.filesDir, "skin.new")
++        staging.deleteRecursively()
++        staging.mkdirs()
++        try {
++            val count = SkinPack.unpack(input, staging)
++            if (count == 0) return 0
++            dir(ctx).deleteRecursively()
++            val moved = staging.renameTo(dir(ctx))
++            load(ctx)
++            return if (moved) count else 0
++        } finally {
++            staging.deleteRecursively()
++        }
++    }
++
++    fun remove(ctx: Context) {
++        dir(ctx).deleteRecursively()
++        images = emptyMap()
++    }
++}
+diff --git a/android-app/src/main/kotlin/com/K1rAQu/Machlator/SkinPack.kt b/android-app/src/main/kotlin/com/K1rAQu/Machlator/SkinPack.kt
+new file mode 100644
+index 0000000..7fbad11
+--- /dev/null
++++ b/android-app/src/main/kotlin/com/K1rAQu/Machlator/SkinPack.kt
+@@ -0,0 +1,75 @@
++package com.K1rAQu.Machlator
++
++import java.io.ByteArrayOutputStream
++import java.io.File
++import java.io.InputStream
++import java.util.zip.ZipInputStream
++
++/**
++ * A skin pack (.mskin, .pnc or .zip): a ZIP of PNG pictures named after the control they are for.
++ * No Android here, so tests/test_controls runs it on a PC.
++ */
++object SkinPack {
++    private const val MAX_PICTURE = 8 shl 20
++    private val PNG = byteArrayOf(0x89.toByte(), 'P'.code.toByte(), 'N'.code.toByte(), 'G'.code.toByte())
++
++    private val SLOTS: Set<String> = buildSet {
++        for (button in listOf("a", "b", "x", "y", "l", "r", "zl", "zr", "l3", "r3", "plus", "minus")) {
++            add(button)
++            add(button + "_pressed")
++        }
++        add("dpad")
++        for (stick in listOf("stick_l", "stick_r")) {
++            add(stick + "_base")
++            add(stick + "_knob")
++            add(stick + "_knob_pressed")
++        }
++    }
++
++    /** The picture's name for a pad button. Packs name places as a Nintendo pad does: "a" is right, "b" is bottom. */
++    fun slot(code: Int): String? = when (code) {
++        PadButtons.A -> "b"
++        PadButtons.B -> "a"
++        PadButtons.X -> "y"
++        PadButtons.Y -> "x"
++        PadButtons.LB -> "l"
++        PadButtons.RB -> "r"
++        PadButtons.LT -> "zl"
++        PadButtons.RT -> "zr"
++        PadButtons.L3 -> "l3"
++        PadButtons.R3 -> "r3"
++        PadButtons.MENU -> "plus"
++        PadButtons.OPTIONS -> "minus"
++        else -> null
++    }
++
++    /** Writes the known pictures of [input] into [dir] and returns how many there are. */
++    fun unpack(input: InputStream, dir: File): Int {
++        val written = HashSet<String>()
++        ZipInputStream(input).use { zip ->
++            while (true) {
++                val entry = zip.nextEntry ?: break
++                // Only known names are written, so an entry cannot choose its own path.
++                val name = entry.name.substringAfterLast('/').lowercase()
++                if (!name.endsWith(".png") || name.removeSuffix(".png") !in SLOTS) continue
++                val bytes = read(zip) ?: continue
++                if (bytes.size < PNG.size || !bytes.copyOf(PNG.size).contentEquals(PNG)) continue
++                File(dir, name).writeBytes(bytes)
++                written.add(name)
++            }
++        }
++        return written.size
++    }
++
++    /** The current entry's bytes, or null when it is larger than a button picture may be. */
++    private fun read(zip: ZipInputStream): ByteArray? {
++        val out = ByteArrayOutputStream()
++        val buffer = ByteArray(65536)
++        while (true) {
++            val n = zip.read(buffer)
++            if (n < 0) return out.toByteArray()
++            if (out.size() + n > MAX_PICTURE) return null
++            out.write(buffer, 0, n)
++        }
++    }
++}
+diff --git a/android-app/src/main/res/values-es/strings.xml b/android-app/src/main/res/values-es/strings.xml
+index ab3b29f..6ac9f6a 100644
+--- a/android-app/src/main/res/values-es/strings.xml
++++ b/android-app/src/main/res/values-es/strings.xml
+@@ -1935,4 +1935,7 @@
+     <string name="nxnative_no_settings_about">Abra NxNative una vez: escribirá la lista de ajustes en sus juegos. Se necesita NxNative 0.1.25 o posterior.</string>
+     <string name="nxnative_set_by_env">%1$s. Fijado por una línea del env.txt del juego, que tiene prioridad sobre lo elegido aquí.</string>
+     <string name="nxnative_settings_brief">como en el juego</string>
++    <string name="remove_button_skin">Quitar la apariencia de botones</string>
++    <string name="skin_imported">Apariencia importada, imágenes: %1$d</string>
++    <string name="skin_no_pictures">Este archivo no tiene imágenes de botones</string>
+ </resources>
+diff --git a/android-app/src/main/res/values-pt-rBR/strings.xml b/android-app/src/main/res/values-pt-rBR/strings.xml
+index c3b065a..1c02399 100644
+--- a/android-app/src/main/res/values-pt-rBR/strings.xml
++++ b/android-app/src/main/res/values-pt-rBR/strings.xml
+@@ -1928,4 +1928,7 @@
+     <string name="nxnative_no_settings_about">Abra o NxNative uma vez: ele grava a lista de configurações nos jogos dele. É necessário o NxNative 0.1.25 ou mais recente.</string>
+     <string name="nxnative_set_by_env">%1$s. Definido por uma linha do env.txt do jogo, que tem prioridade sobre a escolha feita aqui.</string>
+     <string name="nxnative_settings_brief">como no jogo</string>
++    <string name="remove_button_skin">Remover o visual dos botões</string>
++    <string name="skin_imported">Visual importado, imagens: %1$d</string>
++    <string name="skin_no_pictures">Este arquivo não tem imagens de botões</string>
+ </resources>
+diff --git a/android-app/src/main/res/values-ru/strings.xml b/android-app/src/main/res/values-ru/strings.xml
+index e74a541..46694a4 100644
+--- a/android-app/src/main/res/values-ru/strings.xml
++++ b/android-app/src/main/res/values-ru/strings.xml
+@@ -1980,4 +1980,7 @@
+     <string name="nxnative_no_settings_about">Откройте NxNative один раз: он запишет в свои игры список настроек. Нужен NxNative 0.1.25 или новее.</string>
+     <string name="nxnative_set_by_env">%1$s. Задано строкой в env.txt игры: она важнее выбора здесь.</string>
+     <string name="nxnative_settings_brief">как в игре</string>
++    <string name="remove_button_skin">Убрать скин кнопок</string>
++    <string name="skin_imported">Скин загружен, картинок: %1$d</string>
++    <string name="skin_no_pictures">В этом файле нет картинок кнопок</string>
+ </resources>
+diff --git a/android-app/src/main/res/values-uk/strings.xml b/android-app/src/main/res/values-uk/strings.xml
+index 623b03e..9b5bf5f 100644
+--- a/android-app/src/main/res/values-uk/strings.xml
++++ b/android-app/src/main/res/values-uk/strings.xml
+@@ -1899,4 +1899,7 @@
+     <string name="nxnative_no_settings_about">Відкрийте NxNative один раз: він запише у свої ігри список налаштувань. Потрібен NxNative 0.1.25 або новіший.</string>
+     <string name="nxnative_set_by_env">%1$s. Задано рядком в env.txt гри: він важливіший за вибір тут.</string>
+     <string name="nxnative_settings_brief">як у грі</string>
++    <string name="remove_button_skin">Прибрати скін кнопок</string>
++    <string name="skin_imported">Скін завантажено, зображень: %1$d</string>
++    <string name="skin_no_pictures">У цьому файлі немає зображень кнопок</string>
+ </resources>
+diff --git a/android-app/src/main/res/values-zh-rCN/strings.xml b/android-app/src/main/res/values-zh-rCN/strings.xml
+index d9420e1..bf263f1 100644
+--- a/android-app/src/main/res/values-zh-rCN/strings.xml
++++ b/android-app/src/main/res/values-zh-rCN/strings.xml
+@@ -1969,4 +1969,7 @@
+     <string name="nxnative_no_settings_about">请打开一次 NxNative：它会把设置列表写入它的游戏中。需要 NxNative 0.1.25 或更高版本。</string>
+     <string name="nxnative_set_by_env">%1$s。由游戏 env.txt 中的一行设定，它优先于这里的选择。</string>
+     <string name="nxnative_settings_brief">按游戏自身的设置</string>
++    <string name="remove_button_skin">移除按键皮肤</string>
++    <string name="skin_imported">皮肤已导入，图片数：%1$d</string>
++    <string name="skin_no_pictures">此文件中没有按键图片</string>
+ </resources>
+diff --git a/android-app/src/main/res/values/strings.xml b/android-app/src/main/res/values/strings.xml
+index 2fe9801..a194ebc 100644
+--- a/android-app/src/main/res/values/strings.xml
++++ b/android-app/src/main/res/values/strings.xml
+@@ -1978,4 +1978,7 @@
+     <string name="nxnative_no_settings_about">Open NxNative once: it writes the list of settings into its games. NxNative 0.1.25 or newer is needed.</string>
+     <string name="nxnative_set_by_env">%1$s. Set by a line of the game\'s env.txt, which counts before a choice made here.</string>
+     <string name="nxnative_settings_brief">as the game has it</string>
++    <string name="remove_button_skin">Remove button skin</string>
++    <string name="skin_imported">Skin imported, pictures: %1$d</string>
++    <string name="skin_no_pictures">No button pictures in this file</string>
+ </resources>
+diff --git a/tests/test_controls/ControlsTest.kt b/tests/test_controls/ControlsTest.kt
+index e733121..61616f7 100644
+--- a/tests/test_controls/ControlsTest.kt
++++ b/tests/test_controls/ControlsTest.kt
+@@ -1855,6 +1855,27 @@ private fun testTicks() {
+     check(!e.busy && rec.pad[1] > 0.9f, "a held stick asks for no ticks")
+ }
+ 
++private fun testSkinPack() {
++    val png = byteArrayOf(0x89.toByte(), 'P'.code.toByte(), 'N'.code.toByte(), 'G'.code.toByte(), 1)
++    val bytes = java.io.ByteArrayOutputStream()
++    java.util.zip.ZipOutputStream(bytes).use { zip ->
++        for ((name, data) in listOf(
++            "pack/A.png" to png, "../../b.png" to png, "evil.sh" to png, "other.png" to png, "x.png" to byteArrayOf(1, 2, 3),
++            "y.png" to png + ByteArray((8 shl 20) + 1),
++        )) {
++            zip.putNextEntry(java.util.zip.ZipEntry(name))
++            zip.write(data)
++        }
++    }
++    val dir = java.nio.file.Files.createTempDirectory("skin").toFile()
++    val count = SkinPack.unpack(bytes.toByteArray().inputStream(), dir)
++    check(count == 2, "skin: only the known PNGs of a fitting size are taken")
++    check(dir.list().orEmpty().sorted() == listOf("a.png", "b.png"), "skin: files land in the skin's folder by their names")
++    check(SkinPack.slot(PadButtons.A) == "b" && SkinPack.slot(PadButtons.B) == "a", "skin: places are matched, not letters")
++    check(SkinPack.slot(PadButtons.UP) == null, "skin: the D-pad's arrows have no button picture")
++    dir.deleteRecursively()
++}
++
+ /** A stylus's side buttons as a mouse's (MotionEvent's bits: 1 the tip, 2 secondary, 32 and 64 the stylus's two). */
+ fun testStylus() {
+     check(MouseLogic.stylusButtons(0) == 0, "a stylus in the air presses nothing")
+@@ -1867,6 +1888,7 @@ fun testStylus() {
+ }
+ 
+ fun main() {
++    testSkinPack()
+     testLook()
+     testApart()
+     testTicks()
+diff --git a/tests/test_controls/run_controls_test.py b/tests/test_controls/run_controls_test.py
+index 4519e0b..e2be2d9 100644
+--- a/tests/test_controls/run_controls_test.py
++++ b/tests/test_controls/run_controls_test.py
+@@ -28,7 +28,7 @@ import toolchain  # noqa: E402
+ WORK = ROOT / "work" / "test_controls"
+ KT = ROOT / "android-app" / "src" / "main" / "kotlin" / "com" / "K1rAQu" / "Machlator"
+ SOURCES = [KT / "ControlModel.kt", KT / "ControlsEngine.kt", KT / "KeyMouseLogic.kt", KT / "PadMouseLogic.kt", KT / "GyroStick.kt",
+-           KT / "GameProfiles.kt", Path(__file__).resolve().parent / "ControlsTest.kt"]
++           KT / "GameProfiles.kt", KT / "SkinPack.kt", Path(__file__).resolve().parent / "ControlsTest.kt"]
+ 
+ 
+ def compile_app(tc: toolchain.Toolchain) -> None:
