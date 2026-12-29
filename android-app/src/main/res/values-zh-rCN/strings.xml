@@ -1956,4 +1956,7 @@
     <string name="nxnative_no_settings_about">请打开一次 NxNative：它会把设置列表写入它的游戏中。需要 NxNative 0.1.25 或更高版本。</string>
     <string name="nxnative_set_by_env">%1$s。由游戏 env.txt 中的一行设定，它优先于这里的选择。</string>
     <string name="nxnative_settings_brief">按游戏自身的设置</string>
+    <string name="remove_button_skin">移除按键皮肤</string>
+    <string name="skin_imported">皮肤已导入，图片数：%1$d</string>
+    <string name="skin_no_pictures">此文件中没有按键图片</string>
 </resources>

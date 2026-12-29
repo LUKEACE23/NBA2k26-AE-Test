@@ -35,7 +35,7 @@
          all https. -->
     <application
         android:name=".MachlatorApp"
-        android:label="Machlator"
+        android:label="NBA 2K26 AE"
         android:largeHeap="true"
         android:usesCleartextTraffic="true"
         android:icon="@mipmap/ic_launcher"
@@ -55,11 +55,12 @@
             android:name="android.game_mode_config"
             android:resource="@xml/game_mode_config" />
 
-        <!-- The library of games: the app's first screen. This one and the game's page lay themselves out again when the phone is
-             turned or a gamepad is connected (configChanges, Turning.kt): made anew by Android they lost every open window. -->
+        <!-- Dedicated NBA 2K26 AE landscape setup / launcher entry point. -->
         <activity
-            android:name=".LibraryActivity"
+            android:name=".NbaLauncherActivity"
             android:exported="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="sensorLandscape"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|touchscreen">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -67,16 +68,20 @@
             </intent-filter>
         </activity>
 
+        <!-- Kept non-launcher so deep links like HUD settings (TAB_HUD) continue to work. -->
+        <activity
+            android:name=".LibraryActivity"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|touchscreen" />
+
         <!-- The screen of one game of the library (start, settings, logs). singleTop: a second tap on a game's card
-             while the screen is opening does not open it twice.
-             screenOrientation "behind": it comes up standing as the library stands. The launcher's own rotation setting is
-             known only in onCreate (LauncherTheme.rotate); with nothing named here a phone whose auto-rotate is off turned
-             the screen upright first and back on its side a moment later (0.5.52 to 0.5.56). -->
+             while the screen is opening does not open it twice. -->
         <activity
             android:name=".MainActivity"
             android:exported="false"
             android:launchMode="singleTop"
-            android:screenOrientation="behind"
+            android:screenOrientation="sensorLandscape"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|touchscreen"
             android:windowSoftInputMode="stateHidden" />
 
@@ -97,19 +102,12 @@
             android:theme="@style/Theme.Machlator.Game"
             android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|touchscreen|smallestScreenSize|uiMode|density|fontScale|locale|layoutDirection|colorMode" />
 
-        <!-- singleTop: a start that arrives while the game screen is already up (a second tap on "Start") goes to that
-             screen instead of opening another one. Up to 0.2.92 each tap opened its own, and when the first game ended
-             the next screen in line started the game again.
-             screenOrientation "behind": it comes up as the launcher stands, then the screen sets its own
-             (GameActivity.onCreate). From a launcher standing upright the loading picture stays upright and the screen
-             turns on its side when the game has a frame; a fixed "sensorLandscape" turned it at the very start, in the
-             middle of the heaviest work. -->
         <activity
             android:name=".GameActivity"
             android:exported="false"
             android:process=":game"
             android:launchMode="singleTop"
-            android:screenOrientation="behind"
+            android:screenOrientation="sensorLandscape"
             android:theme="@style/Theme.Machlator.Game"
             android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|touchscreen|smallestScreenSize|uiMode|density|fontScale|locale|layoutDirection|colorMode" />
 

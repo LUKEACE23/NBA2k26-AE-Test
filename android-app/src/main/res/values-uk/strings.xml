@@ -1886,4 +1886,7 @@
     <string name="nxnative_no_settings_about">Відкрийте NxNative один раз: він запише у свої ігри список налаштувань. Потрібен NxNative 0.1.25 або новіший.</string>
     <string name="nxnative_set_by_env">%1$s. Задано рядком в env.txt гри: він важливіший за вибір тут.</string>
     <string name="nxnative_settings_brief">як у грі</string>
+    <string name="remove_button_skin">Прибрати скін кнопок</string>
+    <string name="skin_imported">Скін завантажено, зображень: %1$d</string>
+    <string name="skin_no_pictures">У цьому файлі немає зображень кнопок</string>
 </resources>

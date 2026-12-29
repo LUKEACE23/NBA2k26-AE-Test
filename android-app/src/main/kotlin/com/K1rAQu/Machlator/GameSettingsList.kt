@@ -114,11 +114,6 @@ class GameSettingsList(private val activity: Activity, private val ui: UiKit, pr
             listOf(runCatching { ControlStore.load(activity).selected.name }.getOrDefault(""))
         },
         GameHome.Section(SAVES, Icon.SAVE, str(R.string.saves)) { listOf(str(R.string.saves_note)) },
-        GameHome.Section(LAUNCH, Icon.ROCKET, str(R.string.sec_launch)) {
-            if (setup.canUseSteamMode()) listOf("Steam: " + str(if (setup.steamMode) R.string.on else R.string.off_2).lowercase())
-            else listOf(str(R.string.launch_options))
-        },
-        GameHome.Section(DEBUG, Icon.BUG, str(R.string.debug)) { listOf(str(if (setup.debugMode) R.string.on else R.string.off_2)) },
         GameHome.Section(LOGS, Icon.LOG, str(R.string.logs)) { listOf(str(R.string.run_log)) },
     )
 

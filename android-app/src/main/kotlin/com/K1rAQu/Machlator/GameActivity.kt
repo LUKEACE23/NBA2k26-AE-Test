@@ -1255,6 +1255,7 @@ class GameActivity : Activity(), SurfaceHolder.Callback {
         for (v in controlsView.stickViews) {
             root.addView(v, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.LEFT))
         }
+        if (Skin.hasDefense) PossessionSwitch(surfaceView) { controlsView.invalidate() }
         root.addView(hud.root)
         root.addView(
             controlsView.pointerView,

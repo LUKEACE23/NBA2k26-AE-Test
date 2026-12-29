@@ -1922,4 +1922,7 @@
     <string name="nxnative_no_settings_about">Abra NxNative una vez: escribirá la lista de ajustes en sus juegos. Se necesita NxNative 0.1.25 o posterior.</string>
     <string name="nxnative_set_by_env">%1$s. Fijado por una línea del env.txt del juego, que tiene prioridad sobre lo elegido aquí.</string>
     <string name="nxnative_settings_brief">como en el juego</string>
+    <string name="remove_button_skin">Quitar la apariencia de botones</string>
+    <string name="skin_imported">Apariencia importada, imágenes: %1$d</string>
+    <string name="skin_no_pictures">Este archivo no tiene imágenes de botones</string>
 </resources>

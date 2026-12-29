@@ -1,6 +1,7 @@
 package com.K1rAQu.Machlator
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.CornerPathEffect
 import android.graphics.DashPathEffect
@@ -89,12 +90,62 @@ class ControlPainter {
         am = (it.el.alpha / 100f).let { a -> if (editing) max(a, 0.45f) else a }
         when {
             it.isTouchpad -> drawTouchpad(canvas, it)
-            it.isDpad -> drawDpad(canvas, it)
+            it.isDpad -> if (!skinDpad(canvas, it)) drawDpad(canvas, it)
             it.isStick -> drawStick(canvas, it, radius)
             it.isService -> drawService(canvas, it, active)
-            else -> drawButton(canvas, it, active)
+            else -> if (!skinButton(canvas, it, active)) drawButton(canvas, it, active)
         }
         am = 1f
+    }
+
+    // ---------------------------------------------------------------- skin pictures
+
+    private val picture = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+
+    /** [b] centred at ([x], [y]), as large as fits in the half sizes, its proportions kept. */
+    private fun image(canvas: Canvas, b: Bitmap, x: Float, y: Float, hw: Float, hh: Float) {
+        val k = min(hw * 2f / b.width, hh * 2f / b.height)
+        inner.set(x - b.width * k / 2f, y - b.height * k / 2f, x + b.width * k / 2f, y + b.height * k / 2f)
+        picture.alpha = (255 * am).toInt().coerceIn(0, 255)
+        canvas.drawBitmap(b, null, inner, picture)
+    }
+
+    private fun skinButton(canvas: Canvas, it: ControlsEngine.Item, active: Boolean): Boolean {
+        val el = it.el
+        if (el.bind != ControlElement.Bind.PAD_BUTTON || el.kind != ControlElement.Kind.BUTTON || el.codes.size != 1) return false
+        if (layerOn && el.alt != null) return false
+        val slot = SkinPack.slot(el.codes[0]) ?: return false
+        val normal = Skin.get(slot) ?: return false
+        val down = it.pressed || it.running || active
+        image(canvas, (if (down) Skin.get(slot + "_pressed") else null) ?: normal, it.cx, it.cy, it.hw, it.hh)
+        return true
+    }
+
+    private fun skinDpad(canvas: Canvas, d: ControlsEngine.Item): Boolean {
+        if (d.el.bind != ControlElement.Bind.PAD_DPAD) return false
+        val b = Skin.get("dpad") ?: return false
+        val r = min(d.hw, d.hh)
+        image(canvas, b, d.cx, d.cy, r, r)
+        // The pack has no pressed picture: a tint marks the direction.
+        fill.color = c(accentOf(d.el), 0x99)
+        for (arm in 0..3) if (armOn(d, arm)) canvas.drawCircle(d.cx + ARM_X[arm] * r * 0.64f, d.cy + ARM_Y[arm] * r * 0.64f, r * 0.26f, fill)
+        return true
+    }
+
+    private fun skinStick(canvas: Canvas, s: ControlsEngine.Item, x: Float, y: Float, radius: Float): Boolean {
+        val side = when (s.el.bind) {
+            ControlElement.Bind.PAD_STICK_LEFT -> "stick_l"
+            ControlElement.Bind.PAD_STICK_RIGHT -> "stick_r"
+            else -> return false
+        }
+        val base = Skin.get(side + "_base") ?: return false
+        val knob = Skin.get(side + "_knob") ?: return false
+        val held = s.pointer >= 0
+        image(canvas, base, x, y, radius, radius)
+        val k = radius * 0.46f
+        val top = (if (held) Skin.get(side + "_knob_pressed") else null) ?: knob
+        image(canvas, top, x + s.nx * (radius - k * 0.45f), y - s.ny * (radius - k * 0.45f), k, k)
+        return true
     }
 
     // ---------------------------------------------------------------- buttons
@@ -470,6 +521,10 @@ class ControlPainter {
         am *= quiet
         val ox = if (held) s.ox else s.cx
         val oy = if (held) s.oy else s.cy
+        if (skinStick(canvas, s, ox, oy, radius)) {
+            am = keep
+            return
+        }
         fill.color = if (preview) c(WHITE, 0x1A) else c(GLASS, 0x52)
         canvas.drawCircle(ox, oy, radius, fill)
         val atEdge = s.edgeHeld != null

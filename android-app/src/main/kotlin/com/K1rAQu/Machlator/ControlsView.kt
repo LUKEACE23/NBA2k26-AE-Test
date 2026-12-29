@@ -58,6 +58,8 @@ class ControlsView(ctx: Context, private val offline: Boolean = false) : View(ct
     val engine = ControlsEngine(this)
     private val painter = ControlPainter()
 
+    init { Skin.load(ctx) }
+
     var profile: ControlProfile? = null
         set(v) {
             field = v

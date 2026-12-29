@@ -93,8 +93,8 @@ class MainActivity : Activity(), TurnedScreen {
         }
         val entry = GameLibrary.select(this, intent.getStringExtra(EXTRA_GAME_ID) ?: GameLibrary.lastGameId(this))
         if (entry == null) {
-            // No such game (removed meanwhile, or the screen was opened without one): back to the library.
-            startActivity(Intent(this, LibraryActivity::class.java))
+            // No such game (removed meanwhile, or the screen was opened without one): back to the NBA launcher setup.
+            startActivity(Intent(this, NbaLauncherActivity::class.java))
             finish()
             return
         }
@@ -416,6 +416,7 @@ class MainActivity : Activity(), TurnedScreen {
                 }, REQ_EXPORT_LAYOUT)
             },
             onImportFile = {
+                onSkinFile = { count -> block.skinImported(count) }
                 onLayoutFile = { text ->
                     // The list as it is on disk now: the game may have changed it since this screen was built.
                     profiles = ControlStore.load(this)
@@ -462,6 +463,12 @@ class MainActivity : Activity(), TurnedScreen {
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
     private fun backToLibrary(tab: Int = LibraryActivity.TAB_GAMES) {
+        if (tab == LibraryActivity.TAB_GAMES) {
+            startActivity(Intent(this, NbaLauncherActivity::class.java)
+                .putExtra(NbaLauncherActivity.EXTRA_MANAGE_FILES, true))
+            finish()
+            return
+        }
         startActivity(Intent(this, LibraryActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             .putExtra(LibraryActivity.EXTRA_TAB, tab))
@@ -841,6 +848,7 @@ class MainActivity : Activity(), TurnedScreen {
     /** A control layout on its way to a file the player is picking, and what takes the text of a file they picked. */
     private var layoutExportText: String? = null
     private var onLayoutFile: ((String) -> Unit)? = null
+    private var onSkinFile: ((Int) -> Unit)? = null
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
@@ -861,6 +869,15 @@ class MainActivity : Activity(), TurnedScreen {
                     Toast.LENGTH_SHORT).show()
             }
             REQ_IMPORT_LAYOUT -> {
+                // A skin pack (.mskin, .pnc, .zip) is a ZIP and starts with "PK"; a layout is JSON text.
+                val zip = runCatching {
+                    contentResolver.openInputStream(uri)?.use { it.read() == 'P'.code && it.read() == 'K'.code } == true
+                }.getOrDefault(false)
+                if (zip) {
+                    val count = runCatching { contentResolver.openInputStream(uri)?.use { Skin.install(this, it) } }.getOrNull() ?: 0
+                    onSkinFile?.invoke(count)
+                    return
+                }
                 // A layout is a few kilobytes; a file far larger than that is not one.
                 val text = runCatching {
                     contentResolver.openInputStream(uri)?.use { s ->

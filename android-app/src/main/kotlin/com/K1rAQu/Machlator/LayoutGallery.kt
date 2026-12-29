@@ -76,6 +76,8 @@ class LayoutGallery(
 ) {
     val root: LinearLayout = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
 
+    init { Skin.load(activity) }
+
     private fun dp(v: Int) = (v * activity.resources.displayMetrics.density).toInt()
 
     private fun typeName(t: ControlProfile.Type): String =
@@ -98,6 +100,12 @@ class LayoutGallery(
     }
 
     /** Adds the layouts a JSON text holds and puts the first of them to use. False: the text holds no layout. */
+    fun skinImported(count: Int) {
+        val message = if (count > 0) str(R.string.skin_imported, count) else str(R.string.skin_no_pictures)
+        Toast.makeText(activity, message, Toast.LENGTH_SHORT).show()
+        refresh()
+    }
+
     fun importText(text: String): Boolean {
         val all = profiles()
         val added = all.importText(text)
@@ -246,10 +254,12 @@ class LayoutGallery(
             importText(ControlStore.clipboardText(activity))
             return
         }
-        Sheet.show(activity, str(R.string.import_a_layout), listOf(
+        val items = mutableListOf(
             Sheet.Item(Icon.COPY, str(R.string.paste_from_clipboard)) { importText(ControlStore.clipboardText(activity)) },
             Sheet.Item(Icon.FOLDER, str(R.string.load_from_a_file)) { file() },
-        ))
+        )
+        if (Skin.isLoaded) items.add(Sheet.Item(Icon.TRASH, str(R.string.remove_button_skin)) { Skin.remove(activity); refresh() })
+        Sheet.show(activity, str(R.string.import_a_layout), items)
     }
 
     // ---------------------------------------------------------------- a new one

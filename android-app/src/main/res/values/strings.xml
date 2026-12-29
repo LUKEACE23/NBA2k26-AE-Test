@@ -1964,4 +1964,7 @@
     <string name="nxnative_no_settings_about">Open NxNative once: it writes the list of settings into its games. NxNative 0.1.25 or newer is needed.</string>
     <string name="nxnative_set_by_env">%1$s. Set by a line of the game\'s env.txt, which counts before a choice made here.</string>
     <string name="nxnative_settings_brief">as the game has it</string>
+    <string name="remove_button_skin">Remove button skin</string>
+    <string name="skin_imported">Skin imported, pictures: %1$d</string>
+    <string name="skin_no_pictures">No button pictures in this file</string>
 </resources>
