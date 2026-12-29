@@ -1,3 +1,6 @@
+> **Note:** This repository is a personal backup/test build of **Machlator v0.6.43** preserved prior to upstream performance changes. All credits and original licensing belong to the upstream Machlator project.
+> 
+
 <p align="center">
   <img src="android-app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" width="128" alt="Machlator icon">
 </p>
