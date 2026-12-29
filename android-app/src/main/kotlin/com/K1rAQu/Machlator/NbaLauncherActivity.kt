@@ -346,7 +346,7 @@ class NbaLauncherActivity : Activity() {
                 else Toast.makeText(this, "Cannot use that folder path.", Toast.LENGTH_LONG).show()
             }
             REQ_PICK_DMG -> {
-                val f = StorageVolumes.ofDocument(this, uri)?.path?.let(::File)
+                val f = StorageVolumes.ofDocument(this, uri)?.let(::File)
                 if (f == null || !f.isFile) {
                     Toast.makeText(this, "Could not resolve .dmg file path.", Toast.LENGTH_LONG).show()
                 } else {
