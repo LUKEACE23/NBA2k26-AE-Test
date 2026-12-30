@@ -12,10 +12,10 @@ index 4796215..22066c5 100644
              controlsView.pointerView,
 diff --git a/android-app/src/main/kotlin/com/K1rAQu/Machlator/Possession.kt b/android-app/src/main/kotlin/com/K1rAQu/Machlator/Possession.kt
 new file mode 100644
-index 0000000..b67242a
+index 0000000..ebf4a27
 --- /dev/null
 +++ b/android-app/src/main/kotlin/com/K1rAQu/Machlator/Possession.kt
-@@ -0,0 +1,75 @@
+@@ -0,0 +1,85 @@
 +package com.K1rAQu.Machlator
 +
 +/**
@@ -37,8 +37,13 @@ index 0000000..b67242a
 +     * diamond in the middle, and "P1" with its pad icon (white) under AWAY or under HOME.
 +     */
 +    fun team(width: Int, height: Int, pixel: (Int, Int) -> Int): Side? {
-+        val picW = minOf(width.toFloat(), height * 16f / 9f)
-+        val picH = picW * 9f / 16f
++        // Stretched, the picture fills the frame; a wider frame that is not stretched has the HUD in a 16:9 middle.
++        val wide = minOf(width.toFloat(), height * 16f / 9f)
++        return teamIn(width, height, width.toFloat(), height.toFloat(), pixel)
++            ?: teamIn(width, height, wide, wide * 9f / 16f, pixel)
++    }
++
++    private fun teamIn(width: Int, height: Int, picW: Float, picH: Float, pixel: (Int, Int) -> Int): Side? {
 +        val left = (width - picW) / 2f
 +        val top = (height - picH) / 2f
 +        // The share of a box's pixels that match; the box is in pixels of a 1920 x 1080 picture.
@@ -74,8 +79,13 @@ index 0000000..b67242a
 +
 +    /** The side whose triangle shows in a frame of [width] x [height], or null (menus, replays). */
 +    fun read(width: Int, height: Int, pixel: (Int, Int) -> Int): Side? {
-+        val picW = minOf(width.toFloat(), height * 16f / 9f)
-+        val picH = picW * 9f / 16f
++        // Stretched, the picture fills the frame; a wider frame that is not stretched has the HUD in a 16:9 middle.
++        val wide = minOf(width.toFloat(), height * 16f / 9f)
++        return readIn(width, height, width.toFloat(), height.toFloat(), pixel)
++            ?: readIn(width, height, wide, wide * 9f / 16f, pixel)
++    }
++
++    private fun readIn(width: Int, height: Int, picW: Float, picH: Float, pixel: (Int, Int) -> Int): Side? {
 +        val y = (height - picH) / 2f + picH * FROM_TOP
 +        fun red(dx: Float): Boolean {
 +            val x = width / 2f + picW * dx
