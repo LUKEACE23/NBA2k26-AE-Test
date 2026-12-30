@@ -30,9 +30,9 @@
     <string name="a_test_for_games_that_end">A test for games that end because the graphics chip hangs: the log then names the object it stopped at. Leave \"GPU breadcrumbs\" off with Turnip; with Qualcomm\'s driver switch them on too. Fewer frames per second.</string>
     <string name="a_test_for_games_whose_frame">A test for games whose frame rate is held back by geometry (Unity): the GPU then reads meshes past the CPU\'s caches. Compare the frame rate of one place with this ON and OFF and send both logs. A game that reads its buffers back on the CPU may get slower.</string>
     <string name="a_user_ini_from_an_old">A user.ini from an old version was found: it is applied at every start and may conflict with the presets.</string>
-    <string name="a_windows_game_in_a_wrapper">A Windows game in a %1$s wrapper (eON, Cider or Wine): Machlator will not run it.</string>
+    <string name="a_windows_game_in_a_wrapper">A Windows game in a %1$s wrapper (eON, Cider or Wine): NBA 2K26 AE will not run it.</string>
     <string name="a_windows_game_in_an_eon">A Windows game in an eON wrapper that has its own arm64 translator. It may run, but support for such games is experimental.</string>
-    <string name="a_windows_game_in_an_wrapper">A Windows game in an %1$s wrapper (or Cider / Wine): Machlator will not run it. Found: %2$s</string>
+    <string name="a_windows_game_in_an_wrapper">A Windows game in an %1$s wrapper (or Cider / Wine): NBA 2K26 AE will not run it. Found: %2$s</string>
     <string name="about">About</string>
     <string name="about_left">" · about %1$s left"</string>
     <string name="about_section_note">Phone, licences, GitHub</string>
@@ -40,6 +40,7 @@
     <string name="accent_blue">Blue</string>
     <string name="accent_color">Color</string>
     <string name="accent_coral">Coral</string>
+    <string name="accent_orange">Orange</string>
     <string name="accent_green">Green</string>
     <string name="accent_mono">No color</string>
     <string name="accent_phone">The phone\'s</string>
@@ -392,7 +393,7 @@
     <string name="delete_game_note">From the library or with its files</string>
     <string name="delete_layout_question">Delete “%1$s”?</string>
     <string name="delete_lossless_dll">Delete Lossless.dll?</string>
-    <string name="delete_machlator_s_settings_and_shader">Delete Machlator\'s settings and shader cache for it</string>
+    <string name="delete_machlator_s_settings_and_shader">Delete NBA 2K26 AE\'s settings and shader cache for it</string>
     <string name="delete_saves_too">Delete saves too</string>
     <string name="delete_the_driver">Delete the driver?</string>
     <string name="delete_the_game_and_its_files">Delete the game and its files</string>
@@ -555,7 +556,7 @@
     <string name="frames_inserted_between_the_game_s">Frames inserted between the game\'s frames, by one of these engines. LSFG (Lossless Scaling 3.1): its shaders come from your own Lossless.dll (in the folder of the Lossless Scaling program installed through Steam), which is not part of the app. FSR 3.1 (AMD): built in, needs no file, but works only while the game upscales with MetalFX (that is where its motion vectors come from).</string>
     <string name="free">"Free: "</string>
     <string name="free_2">" · free: "</string>
-    <string name="free_and_open_source_machlator_contains">Free and open source. Machlator contains no game files: you play your own copies of the games.</string>
+    <string name="free_and_open_source_machlator_contains">Free and open source. NBA 2K26 AE contains no game files: you play your own copies of the games.</string>
     <string name="free_needed_choose_another_folder_with">Free: %1$s, needed: %2$s. Choose another folder with \"Another folder…\", or free some room.</string>
     <string name="free_room">%1$s free</string>
     <string name="freed">, %1$s freed</string>
@@ -563,7 +564,7 @@
     <string name="from_a_file">" · from a file"</string>
     <string name="from_cache">from cache</string>
     <string name="fsr_3_1_and_sgsr_2">FSR 3.1 and SGSR 2 come here once the game runs MetalFX: turn it on in its graphics settings if it has it.</string>
-    <string name="fsr_3_1_frame_generation_gets">FSR 3.1 frame generation gets the game\'s motion vectors but makes no frames: this is a Machlator fault, please send the log.</string>
+    <string name="fsr_3_1_frame_generation_gets">FSR 3.1 frame generation gets the game\'s motion vectors but makes no frames: this is a NBA 2K26 AE fault, please send the log.</string>
     <string name="fsr_3_1_frame_generation_needs">FSR 3.1 frame generation needs the game\'s MetalFX upscaler: turn it on in the game\'s graphics settings. LSFG makes the frames meanwhile.</string>
     <string name="fsr_3_1_frame_generation_needs_2">FSR 3.1 frame generation needs the game\'s MetalFX upscaler: turn it on in the game\'s graphics settings. Until then no frames are added.</string>
     <string name="fsr_3_1_mode">FSR 3.1 mode</string>
@@ -836,7 +837,7 @@
     <string name="in_the_background">in the background</string>
     <string name="in_the_game_graphics_resolution_scaling">In the game: Graphics → Resolution Scaling = AMD FSR 3, then Frame Generation = FSR 3. With MetalFX or FSR 2 scaling the generator has no frame size and its extra frames are copies. The game paces the two frames itself. While any frame generation runs, the screen is asked for its fastest refresh rate if the system allows it.</string>
     <string name="in_the_game_s_own_files">in the game\'s own files</string>
-    <string name="in_this_image_is_built_for">%1$s in this image is built for %2$s only (Macs with Intel processors). Machlator runs games built for Apple Silicon (arm64). The image has not been changed.</string>
+    <string name="in_this_image_is_built_for">%1$s in this image is built for %2$s only (Macs with Intel processors). NBA 2K26 AE runs games built for Apple Silicon (arm64). The image has not been changed.</string>
     <string name="in_use">In use</string>
     <string name="install">Install %1$s (%2$s)?</string>
     <string name="install_2">Install</string>
@@ -991,11 +992,11 @@
     <string name="mac_games_built_for_apple_silicon">Mac games built for Apple Silicon, running on your phone without CPU emulation.</string>
     <string name="mac_s_network_address">Mac\'s network address</string>
     <string name="machlator_host_on_the_pc_and">Machlator Host on the PC and this app are of different versions. Update both.</string>
-    <string name="machlator_needs_access_to_all_files">Machlator needs access to all files to read the games you add and to write logs next to them. Game files are only read.</string>
-    <string name="machlator_s_data_for_this_game">Machlator\'s data for this game</string>
-    <string name="machlator_s_logs_and_shader_dumps">Machlator\'s logs and shader dumps were not found.</string>
-    <string name="machlator_s_logs_and_shader_dumps_2">Machlator\'s logs and shader dumps %1$s. The games\' files, saves, settings and shader caches stay.</string>
-    <string name="machlator_s_run_logs_and_shader">Machlator\'s run logs and shader dumps in each game\'s logs folder, and the app\'s own logs. Games, saves, settings and shader caches are not touched.</string>
+    <string name="machlator_needs_access_to_all_files">NBA 2K26 AE needs access to all files to read the games you add and to write logs next to them. Game files are only read.</string>
+    <string name="machlator_s_data_for_this_game">NBA 2K26 AE\'s data for this game</string>
+    <string name="machlator_s_logs_and_shader_dumps">NBA 2K26 AE\'s logs and shader dumps were not found.</string>
+    <string name="machlator_s_logs_and_shader_dumps_2">NBA 2K26 AE\'s logs and shader dumps %1$s. The games\' files, saves, settings and shader caches stay.</string>
+    <string name="machlator_s_run_logs_and_shader">NBA 2K26 AE\'s run logs and shader dumps in each game\'s logs folder, and the app\'s own logs. Games, saves, settings and shader caches are not touched.</string>
     <string name="macro">Macro</string>
     <string name="macro_one_after_another">Macro: one after another</string>
     <string name="main">" (main)"</string>
@@ -1475,7 +1476,7 @@
     <string name="steam_client_not_downloaded">Steam client not downloaded</string>
     <string name="steam_client_offer">Version %1$s is out, %2$s. You have %3$s. Games started with Steam work through this client.</string>
     <string name="steam_cloud_sync">Sync saves</string>
-    <string name="steam_cloud_sync_note">Before a start with Steam, newer saves are taken from Steam Cloud; what the game changed goes back to it when the game ends. If both changed, Machlator asks which to keep. A replaced copy stays on the phone. Off: the saves are left alone.</string>
+    <string name="steam_cloud_sync_note">Before a start with Steam, newer saves are taken from Steam Cloud; what the game changed goes back to it when the game ends. If both changed, NBA 2K26 AE asks which to keep. A replaced copy stays on the phone. Off: the saves are left alone.</string>
     <string name="steam_cloud_which_saves_to_keep">Steam Cloud: which saves to keep?</string>
     <string name="steam_did_not_answer_in_time">Steam did not answer in time. Try again in a minute.</string>
     <string name="steam_did_not_let_in">"Steam did not let in: "</string>
@@ -1619,7 +1620,7 @@
     <string name="the_figure_walks_where_the_left">The figure walks where the left stick points: for games that are played with the mouse. Right stick: the cursor.</string>
     <string name="the_file_and_the_shaders_translated">The file and the shaders translated from it will be deleted from the app\'s storage. LSFG frame generation will be unavailable until the file is chosen again.</string>
     <string name="the_file_cannot_be_opened">the file cannot be opened</string>
-    <string name="the_file_is_not_a_machlator">the file is not a Machlator APK</string>
+    <string name="the_file_is_not_a_machlator">the file is not a NBA 2K26 AE APK</string>
     <string name="the_file_is_not_there_any">The file is not there any more: was the drive disconnected?</string>
     <string name="the_folder_above_it_is_not">the folder above it (%1$s) is not a game\'s own folder in a games root</string>
     <string name="the_folder_cannot_be_created">the folder cannot be created</string>
@@ -1627,7 +1628,7 @@
     <string name="the_folder_was_there_before_the">%1$s: the folder %2$s was there before the download, so its files were not deleted.</string>
     <string name="the_frame_rate_card_as_it">The frame rate card as it stands on the screen. The recording\'s own mark at the top is never in the video.</string>
     <string name="the_frame_stands_still_until_what">The frame stands still until what it draws is compiled. Off: it is compiled in the background and appears a moment later.</string>
-    <string name="the_game_asked_to_start_which">The game asked to start %1$s, which is not a game Machlator can open.</string>
+    <string name="the_game_asked_to_start_which">The game asked to start %1$s, which is not a game NBA 2K26 AE can open.</string>
     <string name="the_game_asks">The game asks</string>
     <string name="the_game_cannot_be_read">the game cannot be read</string>
     <string name="the_game_did_not_let_variable">%1$s. The game did not let %2$s variable(s) change (see the log).</string>
@@ -1716,7 +1717,7 @@
     <string name="the_running_game_s_log_kept">" · the running game's log kept"</string>
     <string name="the_same_and_fire_smoke_and">The same and fire, smoke and sparks of Unreal Engine and RE Engine games and of Path of Exile 2: they do not stop the game when they first appear. The rest is compiled when the game needs it.</string>
     <string name="the_same_test_at_4x4_pixels">The same test at 4x4 pixels (one sixteenth of the pixel shader work): much softer, shows the most it can gain. Takes precedence over the 2x2 one.</string>
-    <string name="the_saves_and_the_game_s">The saves and the game\'s settings, without caches, logs or sign-in data. Before an import the current saves are backed up (the last 3 are kept). The same folder is in the system\'s Files app under \"Machlator\"; files there can be changed only while the game is closed.</string>
+    <string name="the_saves_and_the_game_s">The saves and the game\'s settings, without caches, logs or sign-in data. Before an import the current saves are backed up (the last 3 are kept). The same folder is in the system\'s Files app under \"NBA 2K26 AE\"; files there can be changed only while the game is closed.</string>
     <string name="the_screen_s_pass_is_cleared">The screen\'s pass is cleared magenta: what the game never draws over stays magenta.</string>
     <string name="the_shader_translator_s_warnings_in">The shader translator\'s warnings in the log, and each such shader\'s AIR and SPIR-V in the dump folder.</string>
     <string name="the_sign_in_was_not_confirmed">The sign-in was not confirmed</string>
@@ -1940,14 +1941,14 @@
     <string name="with_the_steam_client_downloaded_a">With the Steam client downloaded, a game started with Steam finds Steam ready. Off: Steam signs in when such a game starts.</string>
     <string name="without_files_for_this_phone_s">Without files for this phone\'s NPU FSR 4 Lite runs on the GPU.</string>
     <string name="without_frame_generation_the_next_frame">Without frame generation, the next frame starts only when the GPU is ready to take it: faster response, but ~6 fps less when GPU-bound. Also switchable in the game.</string>
-    <string name="without_it_machlator_cannot_find_games">Without it Machlator cannot find games, read them or write logs.</string>
+    <string name="without_it_machlator_cannot_find_games">Without it NBA 2K26 AE cannot find games, read them or write logs.</string>
     <string name="without_nanite">Without Nanite</string>
     <string name="without_pipeline_precaching">Without pipeline precaching</string>
     <string name="without_steam_the_game_starts_offline">Without Steam the game starts offline: no achievements, friends or online play.</string>
     <string name="works_under_suspicion">works, under suspicion</string>
     <string name="works_when_graphics_frame_generation_metalfx">Works when Graphics → Frame Generation → MetalFX is chosen in the game. The frame is built without the interface, between two real ones, and shown before the new one (as MetalFX does); the game draws the interface over it itself. MetalFX: as the game intends, from the game\'s motion vectors (with the MetalFX upscaler) and depth, from the camera without them. Camera: from camera motion only (moving objects stand still). LSFG: on the frame without the interface (needs Lossless.dll); the multiplier above can stay off. FSR 3.1: AMD\'s frame generation on the frame without the interface, from the game\'s vectors and depth plus optical flow (with the MetalFX upscaler; otherwise as MetalFX). Also switchable in the game.</string>
     <string name="works_when_metalfx_is_the_upscaler">Works when MetalFX is the upscaler chosen in the game\'s graphics menu; not in use now.</string>
-    <string name="writes_to_the_log_every_10">Writes to the log every 10 s which functions of the game, the driver and Machlator take the CPU\'s time, thread by thread. Play one place for about a minute and send the log. Costs a few percent of the CPU.</string>
+    <string name="writes_to_the_log_every_10">Writes to the log every 10 s which functions of the game, the driver and NBA 2K26 AE take the CPU\'s time, thread by thread. Play one place for about a minute and send the log. Costs a few percent of the CPU.</string>
     <string name="writes_what_every_pass_of_the">Writes what every pass of the next frame drew and read to the log (PROBE / PROBETEX lines), for a black or broken picture. The panel closes; the picture stutters for a few seconds.</string>
     <string name="yes">Yes</string>
     <string name="yesterday_at">Yesterday, %1$s</string>

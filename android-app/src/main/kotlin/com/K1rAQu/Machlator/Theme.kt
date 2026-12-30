@@ -30,12 +30,12 @@ class Palette(
     val dangerSoft: Int = Ui.alpha(danger, 0x26)
 
     companion object {
-        fun dark(accent: Int) = Palette(false, 0xFF101216.toInt(), 0xFF191C22.toInt(), 0xFF242830.toInt(), 0xFF2D323C.toInt(),
-            0xFFF3F5F8.toInt(), 0xFFA7AFBD.toInt(), 0xFF7F8796.toInt(), 0xFF4FD59A.toInt(), 0xFFFFBE5C.toInt(), 0xFFFF7482.toInt(), accent)
+        fun dark(accent: Int) = Palette(false, 0xFF0D0E12.toInt(), 0xFF1B1C22.toInt(), 0xFF252731.toInt(), 0xFF2D303B.toInt(),
+            0xFFF5F6FA.toInt(), 0xFFA2A8B6.toInt(), 0xFF737A8A.toInt(), 0xFF4FD59A.toInt(), 0xFFFFBE5C.toInt(), 0xFFFF7482.toInt(), accent)
 
         /** For OLED screens: the window is black, the cards barely lighter. */
         fun black(accent: Int) = Palette(false, 0xFF000000.toInt(), 0xFF101114.toInt(), 0xFF1C1E23.toInt(), 0xFF26292F.toInt(),
-            0xFFF3F5F8.toInt(), 0xFFA7AFBD.toInt(), 0xFF7F8796.toInt(), 0xFF4FD59A.toInt(), 0xFFFFBE5C.toInt(), 0xFFFF7482.toInt(), accent)
+            0xFFF5F6FA.toInt(), 0xFFA2A8B6.toInt(), 0xFF737A8A.toInt(), 0xFF4FD59A.toInt(), 0xFFFFBE5C.toInt(), 0xFFFF7482.toInt(), accent)
 
         fun light(accent: Int) = Palette(true, 0xFFF3F4F7.toInt(), 0xFFFFFFFF.toInt(), 0xFFE7E9EE.toInt(), 0xFFDADDE4.toInt(),
             0xFF14161B.toInt(), 0xFF565E6C.toInt(), 0xFF6F7785.toInt(), 0xFF0B7A4B.toInt(), 0xFF8D5A00.toInt(), 0xFFC22338.toInt(), accent)
@@ -54,7 +54,7 @@ class Palette(
 object Ui {
     /** The colours in use. */
     @Volatile
-    var palette: Palette = Palette.dark(Accent.VIOLET.dark)
+    var palette: Palette = Palette.dark(Accent.ORANGE.dark)
 
     /**
      * Always a dark look, whatever the launcher's is: the pictures shown over or on the way into a game (the start, the
@@ -117,6 +117,7 @@ enum class Accent(val id: String, val dark: Int, val light: Int, val label: Int,
     GREEN("green", 0xFF74D98F.toInt(), 0xFF1F7A3D.toInt(), R.string.accent_green, R.style.Accent_green, R.style.AccentLight_green),
     AMBER("amber", 0xFFFFC05A.toInt(), 0xFF8A5600.toInt(), R.string.accent_amber, R.style.Accent_amber, R.style.AccentLight_amber),
     CORAL("coral", 0xFFFF8A78.toInt(), 0xFFB83A26.toInt(), R.string.accent_coral, R.style.Accent_coral, R.style.AccentLight_coral),
+    ORANGE("orange", 0xFFFF6B2C.toInt(), 0xFFD44B10.toInt(), R.string.accent_orange, R.style.Accent_orange, R.style.AccentLight_orange),
     MONO("mono", 0xFFECEEF2.toInt(), 0xFF1B1D22.toInt(), R.string.accent_mono, R.style.Accent_mono, R.style.AccentLight_mono),
     PHONE("phone", 0, 0, R.string.accent_phone, R.style.Accent_phone, R.style.AccentLight_phone);
 
@@ -153,12 +154,12 @@ object LauncherTheme {
 
     fun accent(ctx: Context): Accent {
         val id = prefs(ctx).getString(KEY_ACCENT, null)
-        return Accent.entries.firstOrNull { it.id == id } ?: Accent.VIOLET
+        return Accent.entries.firstOrNull { it.id == id } ?: Accent.ORANGE
     }
     fun setAccent(ctx: Context, v: Accent) = prefs(ctx).edit().putString(KEY_ACCENT, v.id).apply()
 
-    /** A game's screen takes its accent from the game's icon. */
-    fun gameColor(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_GAME_COLOR, true)
+    /** A game's screen takes its accent from the game's icon. Off by default to keep NBA 2K26 AE orange/black cohesive. */
+    fun gameColor(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_GAME_COLOR, false)
     fun setGameColor(ctx: Context, v: Boolean) = prefs(ctx).edit().putBoolean(KEY_GAME_COLOR, v).apply()
 
     fun smallCovers(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_SMALL_COVERS, false)
@@ -168,8 +169,8 @@ object LauncherTheme {
     fun navFixed(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_NAV_FIXED, false)
     fun setNavFixed(ctx: Context, v: Boolean) = prefs(ctx).edit().putBoolean(KEY_NAV_FIXED, v).apply()
 
-    fun rotation(ctx: Context): Int = prefs(ctx).getInt(KEY_ROTATION, ROTATE_AUTO).coerceIn(ROTATE_AUTO, ROTATE_LANDSCAPE)
-    fun setRotation(ctx: Context, v: Int) = prefs(ctx).edit().putInt(KEY_ROTATION, v).apply()
+    fun rotation(ctx: Context): Int = ROTATE_LANDSCAPE
+    fun setRotation(ctx: Context, v: Int) = prefs(ctx).edit().putInt(KEY_ROTATION, ROTATE_LANDSCAPE).apply()
 
     fun isLight(ctx: Context): Boolean = when (base(ctx)) {
         LIGHT -> true
@@ -218,11 +219,7 @@ object LauncherTheme {
      * whose auto-rotate is off only offered a "rotate" button. Who wants the launcher to stay put picks a side.
      */
     fun rotate(activity: Activity) {
-        val want = when (rotation(activity)) {
-            ROTATE_PORTRAIT -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-            ROTATE_LANDSCAPE -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-            else -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
-        }
+        val want = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         if (activity.requestedOrientation != want) activity.requestedOrientation = want
     }
 }

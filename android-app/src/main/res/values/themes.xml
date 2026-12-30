@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="splash_bg">#FF08090D</color>
+    <color name="splash_bg">#FF0A0A0D</color>
     <color name="light_bg">#FFF3F4F7</color>
     <!-- The launcher's palette (Theme.kt, class Palette and enum Accent) for what the system draws itself: its dialogs,
          the text cursor, check marks, the glow at the end of a scroll. Each look sets the first four, each accent the
@@ -13,12 +13,12 @@
     <attr name="uiAccentSoft" format="color" />
 
     <style name="Theme.Machlator" parent="@android:style/Theme.DeviceDefault.NoActionBar">
-        <item name="uiSurface">#FF191C22</item>
-        <item name="uiLine">#FF2D323C</item>
-        <item name="uiText">#FFF3F5F8</item>
-        <item name="uiMuted">#FFA7AFBD</item>
-        <item name="uiAccent">#FF9A8CFF</item>
-        <item name="uiAccentSoft">#559A8CFF</item>
+        <item name="uiSurface">#FF1B1C22</item>
+        <item name="uiLine">#FF2D303B</item>
+        <item name="uiText">#FFF5F6FA</item>
+        <item name="uiMuted">#FFA2A8B6</item>
+        <item name="uiAccent">#FFFF6B2C</item>
+        <item name="uiAccentSoft">#55FF6B2C</item>
         <!-- The launcher has its own light look: the phone maker's "force dark" must not repaint it. -->
         <item name="android:forceDarkAllowed">false</item>
         <item name="android:windowBackground">@color/splash_bg</item>
@@ -98,6 +98,10 @@
         <item name="uiAccent">#FFECEEF2</item>
         <item name="uiAccentSoft">#55ECEEF2</item>
     </style>
+    <style name="Accent.orange" parent="">
+        <item name="uiAccent">#FFFF6B2C</item>
+        <item name="uiAccentSoft">#55FF6B2C</item>
+    </style>
     <style name="Accent.phone" parent="">
         <item name="uiAccent">@android:color/system_accent1_200</item>
         <item name="uiAccentSoft">@android:color/system_accent1_700</item>
@@ -129,6 +133,10 @@
     <style name="AccentLight.mono" parent="">
         <item name="uiAccent">#FF1B1D22</item>
         <item name="uiAccentSoft">#551B1D22</item>
+    </style>
+    <style name="AccentLight.orange" parent="">
+        <item name="uiAccent">#FFD44B10</item>
+        <item name="uiAccentSoft">#55D44B10</item>
     </style>
     <style name="AccentLight.phone" parent="">
         <item name="uiAccent">@android:color/system_accent1_600</item>

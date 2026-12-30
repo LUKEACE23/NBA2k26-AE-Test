@@ -13,7 +13,7 @@ class GameLogs(private val activity: Activity, private val ui: UiKit, private va
         const val REQ_EXPORT_LOG = 1003
     }
 
-    internal val panel = LogPanel(activity, ui, ::all, str(R.string.the_tail_of_the_log_appears), "Machlator log") { f ->
+    internal val panel = LogPanel(activity, ui, ::all, str(R.string.the_tail_of_the_log_appears), "NBA 2K26 AE log") { f ->
         activity.startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "text/plain"

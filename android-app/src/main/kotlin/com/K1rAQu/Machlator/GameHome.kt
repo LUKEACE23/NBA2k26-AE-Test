@@ -160,10 +160,24 @@ class GameHome(private val activity: Activity, private val ui: UiKit, private va
     /** The game's picture running out into the background, its name and what it is over the end of it. */
     private fun header(width: Int, height: Int, nameSize: Float): View {
         val pad = dp(if (wide) 16 else 20)
+        val arenaSplash = runCatching {
+            activity.assets.open("splash_art.webp").use { android.graphics.BitmapFactory.decodeStream(it) }
+        }.getOrNull()
         val art = FrameLayout(activity).apply {
-            addView(Covers.hero(activity, game, width, height, 0f), FrameLayout.LayoutParams(match, match))
+            if (arenaSplash != null) {
+                addView(ImageView(activity).apply {
+                    setImageBitmap(arenaSplash)
+                    scaleType = ImageView.ScaleType.CENTER_CROP
+                    alpha = 0.88f
+                }, FrameLayout.LayoutParams(match, match))
+            } else {
+                addView(Covers.hero(activity, game, width, height, 0f), FrameLayout.LayoutParams(match, match))
+            }
             addView(View(activity).apply {
-                background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Ui.alpha(Ui.BG, 0), Ui.alpha(Ui.BG, 0x30), Ui.BG))
+                background = GradientDrawable(
+                    GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(Ui.alpha(Ui.BG, 0x22), Ui.alpha(Ui.BG, 0x68), Ui.BG),
+                )
             }, FrameLayout.LayoutParams(match, match))
             fun corner(v: View, side: Int) = addView(v, FrameLayout.LayoutParams(dp(44), dp(44), Gravity.TOP or side).apply {
                 topMargin = dp(if (wide) 12 else 16); leftMargin = dp(14); rightMargin = dp(14)
@@ -180,6 +194,14 @@ class GameHome(private val activity: Activity, private val ui: UiKit, private va
                 orientation = LinearLayout.VERTICAL
                 setPadding(pad, 0, pad, 0)
                 addView(TextView(activity).apply {
+                    text = "ARCADE EDITION"
+                    setTextColor(Ui.ACCENT)
+                    textSize = 10f
+                    typeface = Ui.BOLD
+                    letterSpacing = 0.14f
+                    setPadding(0, 0, 0, dp(2))
+                })
+                addView(TextView(activity).apply {
                     text = game.name
                     setTextColor(Ui.TEXT)
                     textSize = nameSize
@@ -187,10 +209,13 @@ class GameHome(private val activity: Activity, private val ui: UiKit, private va
                     maxLines = if (low) 1 else 2
                     ellipsize = android.text.TextUtils.TruncateAt.END
                 })
+                addView(View(activity).apply {
+                    background = RoundDrawable(Ui.ACCENT, 0, 0f, dp(2).toFloat())
+                }, LinearLayout.LayoutParams(dp(36), dp(3)).apply { topMargin = dp(4); bottomMargin = dp(4) })
                 addView(LinearLayout(activity).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
-                    setPadding(0, dp(if (low) 1 else 3), 0, 0)
+                    setPadding(0, dp(if (low) 1 else 2), 0, 0)
                     addView(View(activity).apply { background = RoundDrawable(color, 0, 0f, dp(4).toFloat()) }, LinearLayout.LayoutParams(dp(8), dp(8)))
                     addView(TextView(activity).apply {
                         text = about.filter { it.isNotEmpty() }.joinToString(" · ")
@@ -201,7 +226,7 @@ class GameHome(private val activity: Activity, private val ui: UiKit, private va
                         setPadding(dp(7), 0, 0, 0)
                     })
                 })
-            }, LinearLayout.LayoutParams(match, wrap).apply { topMargin = -dp(if (low) 28 else if (wide) 34 else 56) })
+            }, LinearLayout.LayoutParams(match, wrap).apply { topMargin = -dp(if (low) 36 else if (wide) 46 else 64) })
         }
     }
 
