@@ -12,10 +12,10 @@ index 4796215..22066c5 100644
              controlsView.pointerView,
 diff --git a/android-app/src/main/kotlin/com/K1rAQu/Machlator/Possession.kt b/android-app/src/main/kotlin/com/K1rAQu/Machlator/Possession.kt
 new file mode 100644
-index 0000000..02ad1cf
+index 0000000..b67242a
 --- /dev/null
 +++ b/android-app/src/main/kotlin/com/K1rAQu/Machlator/Possession.kt
-@@ -0,0 +1,69 @@
+@@ -0,0 +1,75 @@
 +package com.K1rAQu.Machlator
 +
 +/**
@@ -57,11 +57,17 @@ index 0000000..02ad1cf
 +        val orange = { r: Int, g: Int, b: Int -> r > 200 && g in 111..214 && b < 110 }
 +        if (share(910, 850, 1010, 885, orange) < 0.8f || share(910, 950, 935, 975, orange) < 0.6f) return null
 +        val white = { r: Int, g: Int, b: Int -> r > 190 && g > 190 && b > 190 }
++        // A lit wooden floor is orange too, so more of this screen has to be there: the black letters of READY,
++        // the white VS diamond, and the chosen side's button in its colour (AWAY red, HOME blue).
++        val dark = { r: Int, g: Int, b: Int -> r < 80 && g < 80 && b < 80 }
++        if (share(895, 895, 1025, 940, dark) < 0.1f || share(945, 305, 975, 365, white) < 0.4f) return null
++        val awayLit = share(600, 880, 620, 955, { r, g, b -> r > 190 && g < 150 && b < 150 }) >= 0.5f
++        val homeLit = share(1300, 880, 1320, 955, { r, g, b -> b > 190 && r < 170 }) >= 0.5f
 +        val away = share(515, 976, 607, 1004, white)
 +        val home = share(1315, 976, 1407, 1004, white)
 +        return when {
-+            away in 0.15f..0.5f && home < 0.05f -> Side.LEFT
-+            home in 0.15f..0.5f && away < 0.05f -> Side.RIGHT
++            awayLit && !homeLit && away in 0.15f..0.5f && home < 0.05f -> Side.LEFT
++            homeLit && !awayLit && home in 0.15f..0.5f && away < 0.05f -> Side.RIGHT
 +            else -> null
 +        }
 +    }
@@ -87,10 +93,10 @@ index 0000000..02ad1cf
 +}
 diff --git a/android-app/src/main/kotlin/com/K1rAQu/Machlator/PossessionSwitch.kt b/android-app/src/main/kotlin/com/K1rAQu/Machlator/PossessionSwitch.kt
 new file mode 100644
-index 0000000..f4ec593
+index 0000000..3748e2b
 --- /dev/null
 +++ b/android-app/src/main/kotlin/com/K1rAQu/Machlator/PossessionSwitch.kt
-@@ -0,0 +1,68 @@
+@@ -0,0 +1,73 @@
 +package com.K1rAQu.Machlator
 +
 +import android.content.Context
@@ -107,8 +113,9 @@ index 0000000..f4ec593
 +class PossessionSwitch(private val game: SurfaceView, private val changed: () -> Unit) {
 +    private val handler = Handler(Looper.getMainLooper())
 +    private var frame: Bitmap? = null
++    private var last: Possession.Side? = null
 +    private val prefs = game.context.getSharedPreferences("possession", Context.MODE_PRIVATE)
-+    private var mine = if (prefs.getBoolean("away", false)) Possession.Side.LEFT else Possession.Side.RIGHT
++    private var mine = if (prefs.getBoolean("my_side_away", false)) Possession.Side.LEFT else Possession.Side.RIGHT
 +
 +    private val tick = object : Runnable {
 +        override fun run() {
@@ -140,13 +147,17 @@ index 0000000..f4ec593
 +            PixelCopy.request(game, bitmap, { result ->
 +                if (result == PixelCopy.SUCCESS) {
 +                    val pixel = { x: Int, y: Int -> bitmap.getPixel(x, y) }
-+                    val team = Possession.team(w, h, pixel)
++                    val ball = Possession.read(w, h, pixel)
++                    // The team screen is only looked for while no scoreboard shows, and must be seen twice in a row.
++                    val seen = if (ball == null) Possession.team(w, h, pixel) else null
++                    val team = seen.takeIf { it == last }
++                    last = seen
 +                    if (team != null && team != mine) {
 +                        mine = team
-+                        prefs.edit().putBoolean("away", team == Possession.Side.LEFT).apply()
++                        prefs.edit().putBoolean("my_side_away", team == Possession.Side.LEFT).apply()
 +                    }
 +                    // On the team screen no game runs: show the offense set.
-+                    val side = if (team != null) mine else Possession.read(w, h, pixel)
++                    val side = if (team != null) mine else ball
 +                    val defense = side != mine
 +                    if (side != null && defense != Possession.defense) {
 +                        Possession.defense = defense
