@@ -14,8 +14,9 @@ import android.view.SurfaceView
 class PossessionSwitch(private val game: SurfaceView, private val changed: () -> Unit) {
     private val handler = Handler(Looper.getMainLooper())
     private var frame: Bitmap? = null
+    private var last: Possession.Side? = null
     private val prefs = game.context.getSharedPreferences("possession", Context.MODE_PRIVATE)
-    private var mine = if (prefs.getBoolean("away", false)) Possession.Side.LEFT else Possession.Side.RIGHT
+    private var mine = if (prefs.getBoolean("my_side_away", false)) Possession.Side.LEFT else Possession.Side.RIGHT
 
     private val tick = object : Runnable {
         override fun run() {
@@ -47,13 +48,17 @@ class PossessionSwitch(private val game: SurfaceView, private val changed: () ->
             PixelCopy.request(game, bitmap, { result ->
                 if (result == PixelCopy.SUCCESS) {
                     val pixel = { x: Int, y: Int -> bitmap.getPixel(x, y) }
-                    val team = Possession.team(w, h, pixel)
+                    val ball = Possession.read(w, h, pixel)
+                    // The team screen is only looked for while no scoreboard shows, and must be seen twice in a row.
+                    val seen = if (ball == null) Possession.team(w, h, pixel) else null
+                    val team = seen.takeIf { it == last }
+                    last = seen
                     if (team != null && team != mine) {
                         mine = team
-                        prefs.edit().putBoolean("away", team == Possession.Side.LEFT).apply()
+                        prefs.edit().putBoolean("my_side_away", team == Possession.Side.LEFT).apply()
                     }
                     // On the team screen no game runs: show the offense set.
-                    val side = if (team != null) mine else Possession.read(w, h, pixel)
+                    val side = if (team != null) mine else ball
                     val defense = side != mine
                     if (side != null && defense != Possession.defense) {
                         Possession.defense = defense

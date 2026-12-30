@@ -39,11 +39,17 @@ object Possession {
         val orange = { r: Int, g: Int, b: Int -> r > 200 && g in 111..214 && b < 110 }
         if (share(910, 850, 1010, 885, orange) < 0.8f || share(910, 950, 935, 975, orange) < 0.6f) return null
         val white = { r: Int, g: Int, b: Int -> r > 190 && g > 190 && b > 190 }
+        // A lit wooden floor is orange too, so more of this screen has to be there: the black letters of READY,
+        // the white VS diamond, and the chosen side's button in its colour (AWAY red, HOME blue).
+        val dark = { r: Int, g: Int, b: Int -> r < 80 && g < 80 && b < 80 }
+        if (share(895, 895, 1025, 940, dark) < 0.1f || share(945, 305, 975, 365, white) < 0.4f) return null
+        val awayLit = share(600, 880, 620, 955, { r, g, b -> r > 190 && g < 150 && b < 150 }) >= 0.5f
+        val homeLit = share(1300, 880, 1320, 955, { r, g, b -> b > 190 && r < 170 }) >= 0.5f
         val away = share(515, 976, 607, 1004, white)
         val home = share(1315, 976, 1407, 1004, white)
         return when {
-            away in 0.15f..0.5f && home < 0.05f -> Side.LEFT
-            home in 0.15f..0.5f && away < 0.05f -> Side.RIGHT
+            awayLit && !homeLit && away in 0.15f..0.5f && home < 0.05f -> Side.LEFT
+            homeLit && !awayLit && home in 0.15f..0.5f && away < 0.05f -> Side.RIGHT
             else -> null
         }
     }
