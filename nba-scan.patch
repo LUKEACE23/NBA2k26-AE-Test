@@ -49,7 +49,7 @@ index cad7345..393f081 100644
  extern "C" JNIEXPORT void JNICALL
  Java_com_K1rAQu_Machlator_MachlatorJni_nativeSetDisplaySize(JNIEnv* /*env*/, jclass /*clazz*/, jint width,
 diff --git a/android-app/src/main/kotlin/com/K1rAQu/Machlator/ControlsEngine.kt b/android-app/src/main/kotlin/com/K1rAQu/Machlator/ControlsEngine.kt
-index d9ad732..d10e81f 100644
+index d9ad732..13f877e 100644
 --- a/android-app/src/main/kotlin/com/K1rAQu/Machlator/ControlsEngine.kt
 +++ b/android-app/src/main/kotlin/com/K1rAQu/Machlator/ControlsEngine.kt
 @@ -455,6 +455,7 @@ class ControlsEngine(private val sink: ControlSink) {
@@ -60,7 +60,15 @@ index d9ad732..d10e81f 100644
          if (hidden) return false
          if (!isKbm) return true
          if (steering) {
-@@ -755,7 +756,43 @@ class ControlsEngine(private val sink: ControlSink) {
+@@ -725,6 +726,7 @@ class ControlsEngine(private val sink: ControlSink) {
+     private fun stickChanged(s: Item) {
+         val e = s.el
+         val held = s.pointer >= 0
++        if (s === postItem && hypot(s.nx, s.ny) >= 0.25f) postUp(s, false) // dragged: the stick, not LT
+         when (e.bind) {
+             ControlElement.Bind.KEYS_STICK -> {
+                 val c = e.codes
+@@ -755,7 +757,40 @@ class ControlsEngine(private val sink: ControlSink) {
          }
      }
  
@@ -76,11 +84,7 @@ index d9ad732..d10e81f 100644
 +    private val leftTrigger = ControlAction(ControlAction.Type.PAD, PadButtons.LT)
 +    private var posting = false
 +    private var postItem: Item? = null
-+    private val postLater = Runnable {
-+        val s = postItem ?: return@Runnable
-+        if (s.pointer >= 0 && hypot(s.nx, s.ny) < 0.25f) postUp(s, true)
-+    }
-+
++    private var postTouch = 0
 +    private fun postUp(s: Item, down: Boolean) {
 +        if (s !== postItem) return
 +        if (!down) {
@@ -96,7 +100,8 @@ index d9ad732..d10e81f 100644
 +        val playing = Hud.mode == Hud.Mode.OFFENSE || Hud.mode == Hud.Mode.DEFENSE
 +        if (!playing || s.el.bind != ControlElement.Bind.PAD_STICK_RIGHT) return
 +        postItem = s
-+        later(220, postLater)
++        val touch = ++postTouch // an earlier touch's timer must not fire for this one
++        later(220, Runnable { if (touch == postTouch && postItem === s && s.pointer >= 0 && hypot(s.nx, s.ny) < 0.25f) postUp(s, true) })
 +    }
 +
      private fun releaseStick(s: Item) {
@@ -104,15 +109,15 @@ index d9ad732..d10e81f 100644
          s.pointer = -1
          s.pressed = false
          s.nx = 0f
-@@ -816,6 +853,7 @@ class ControlsEngine(private val sink: ControlSink) {
+@@ -816,6 +851,7 @@ class ControlsEngine(private val sink: ControlSink) {
      }
  
      private fun release(b: Item, tapped: Boolean, now: Long) {
-+        if (Hud.mode == Hud.Mode.JUMP_BALL && b.el.codes.firstOrNull() == PadButtons.Y) Hud.jumpTapped()
++        if (b.el.bind == ControlElement.Bind.PAD_BUTTON && b.el.codes.firstOrNull() == PadButtons.MENU) Hud.startPressed()
          b.pointer = -1
          b.pressed = false
          b.aiming = false
-@@ -1235,6 +1273,7 @@ class ControlsEngine(private val sink: ControlSink) {
+@@ -1235,6 +1271,7 @@ class ControlsEngine(private val sink: ControlSink) {
      }
  
      private fun grabStick(s: Item, id: Int, x: Float, y: Float) {
@@ -148,15 +153,39 @@ index 795997f..73911c4 100644
              if (it.apart != apart) {
                  it.apart = apart
 diff --git a/android-app/src/main/kotlin/com/K1rAQu/Machlator/GameActivity.kt b/android-app/src/main/kotlin/com/K1rAQu/Machlator/GameActivity.kt
-index f700e6e..99b9675 100644
+index f700e6e..996d300 100644
 --- a/android-app/src/main/kotlin/com/K1rAQu/Machlator/GameActivity.kt
 +++ b/android-app/src/main/kotlin/com/K1rAQu/Machlator/GameActivity.kt
-@@ -1255,7 +1255,7 @@ class GameActivity : Activity(), SurfaceHolder.Callback {
+@@ -166,7 +166,22 @@ class GameActivity : Activity(), SurfaceHolder.Callback {
+             requestLayout()
+         }
+ 
+-        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
++        private var playLayout = ""
++
++    /** NBA 2K26: the layout named "Menu Control" in menus and pause, the chosen one in play. */
++    private fun useHudLayout() {
++        if (::editor.isInitialized && editor.isShown) return
++        fun isMenu(p: ControlProfile) = p.name.trim().equals("Menu Control", ignoreCase = true)
++        val chosen = controls.selected
++        if (!isMenu(chosen)) playLayout = chosen.id
++        val menu = controls.profiles.firstOrNull(::isMenu) ?: return
++        val play = controls.profiles.firstOrNull { it.id == playLayout }
++            ?: controls.profiles.firstOrNull { it.type == ControlProfile.Type.GAMEPAD && !isMenu(it) } ?: return
++        val wanted = if (Hud.mode == Hud.Mode.MENU) menu else play
++        if (controlsView.profile !== wanted) controlsView.profile = wanted
++    }
++
++    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+             val w = MeasureSpec.getSize(widthMeasureSpec)
+             val h = MeasureSpec.getSize(heightMeasureSpec)
+             if (w == 0 || h == 0) {
+@@ -1255,7 +1270,7 @@ class GameActivity : Activity(), SurfaceHolder.Callback {
          for (v in controlsView.stickViews) {
              root.addView(v, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.LEFT))
          }
 -        if (Skin.hasDefense) PossessionSwitch(surfaceView) { controlsView.invalidate() }
-+        PossessionSwitch(surfaceView) { controlsView.engine.modeChanged(); controlsView.invalidate() }
++        PossessionSwitch(surfaceView, { controlsView.engine.modeChanged(); controlsView.invalidate() }, ::useHudLayout)
          root.addView(hud.root)
          root.addView(
              controlsView.pointerView,
@@ -173,17 +202,17 @@ index 8bdd67c..872a1aa 100644
 +    @JvmStatic external fun nativeTeams(): LongArray
  }
 diff --git a/android-app/src/main/kotlin/com/K1rAQu/Machlator/Possession.kt b/android-app/src/main/kotlin/com/K1rAQu/Machlator/Possession.kt
-index ebf4a27..f47c9e3 100644
+index ebf4a27..7517938 100644
 --- a/android-app/src/main/kotlin/com/K1rAQu/Machlator/Possession.kt
 +++ b/android-app/src/main/kotlin/com/K1rAQu/Machlator/Possession.kt
-@@ -83,3 +83,86 @@ object Possession {
+@@ -83,3 +83,85 @@ object Possession {
          return if (left == right) null else if (left) Side.LEFT else Side.RIGHT
      }
  }
 +
 +/** NBA 2K26 Arcade Edition: which controls show, from the game's offense and defense team values. */
 +object Hud {
-+    enum class Mode { MENU, JUMP_BALL, OFFENSE, DEFENSE }
++    enum class Mode { MENU, OFFENSE, DEFENSE }
 +
 +    /** Null in every other game and in the editor: nothing is changed then. */
 +    @Volatile var mode: Mode? = null
@@ -191,12 +220,16 @@ index ebf4a27..f47c9e3 100644
 +    var mine = 0L
 +        private set
 +    private var pair = setOf<Long>()
-+    private var jumped = false
-+    private var firstOffense = 0L
 +    private var last = 0L to 0L
 +    private var zeroSince = 0L
++    private var against = 0
++    private var paused = false
++    private var offenseBefore = 0L
 +
-+    fun jumpTapped() { jumped = true }
++    /** Start was pressed: it opens the pause menu, and closes it again. */
++    fun startPressed() {
++        paused = mode != Mode.MENU
++    }
 +
 +    fun update(offense: Long, defense: Long, now: Long) {
 +        val same = last == (offense to defense)
@@ -205,33 +238,32 @@ index ebf4a27..f47c9e3 100644
 +        if (offense == 0L) {
 +            // A replay may clear the values for a moment.
 +            if (zeroSince == 0L) zeroSince = now
-+            if (mode == null || now - zeroSince > 1500) mode = Mode.MENU
++            if (mode == null || now - zeroSince > 1500) {
++                mode = Mode.MENU
++                paused = false
++            }
 +            return
 +        }
 +        zeroSince = 0L
++        if (offense != offenseBefore) paused = false // the ball changed hands: the game goes on
++        offenseBefore = offense
 +        if (defense != 0L && setOf(offense, defense) != pair) {
 +            pair = setOf(offense, defense)
 +            mine = 0L
-+            jumped = false
-+            firstOffense = offense
 +        }
-+        if (offense != firstOffense) jumped = true // the ball changed hands: the tip is over
 +        mode = when {
-+            defense == 0L -> Mode.OFFENSE // practice
-+            mine == 0L && !jumped -> Mode.JUMP_BALL
-+            mine != 0L && offense != mine -> Mode.DEFENSE
++            paused -> Mode.MENU
++            defense != 0L && mine != 0L && offense != mine -> Mode.DEFENSE
 +            else -> Mode.OFFENSE
 +        }
 +    }
-+
-+    private var against = 0
 +
 +    /**
 +     * [onOffense]: whether the player's team has the ball now, as the scoreboard shows it. It takes three reads alike to
 +     * learn the team, and goes on being checked: five against it in a row put a wrong one right.
 +     */
 +    fun calibrate(offense: Long, defense: Long, onOffense: Boolean) {
-+        if (!jumped || pair.size != 2 || setOf(offense, defense) != pair) return
++        if (pair.size != 2 || setOf(offense, defense) != pair) return
 +        val seen = if (onOffense) offense else defense
 +        if (seen == mine) {
 +            against = 0
@@ -250,24 +282,20 @@ index ebf4a27..f47c9e3 100644
 +    /** Whether the control [el] shows. [edgeRuns]: a left stick sends a button at its edge, so RT is not needed. */
 +    fun allows(el: ControlElement, edgeRuns: Boolean): Boolean {
 +        val m = mode ?: return true
++        if (m == Mode.MENU) return true // the menu layout is the player's own
++        if (el.bind == ControlElement.Bind.PAD_STICK_LEFT || el.bind == ControlElement.Bind.PAD_STICK_RIGHT ||
++            el.bind == ControlElement.Bind.PAD_DPAD) return true
 +        val code = el.codes.firstOrNull()
-+        val button = el.bind == ControlElement.Bind.PAD_BUTTON
-+        if (el.bind == ControlElement.Bind.PAD_STICK_LEFT) return true
-+        return when (m) {
-+            Mode.MENU -> el.bind == ControlElement.Bind.PAD_DPAD || (button && code in setOf(PadButtons.A, PadButtons.B,
-+                PadButtons.X, PadButtons.Y, PadButtons.LB, PadButtons.RB, PadButtons.LT, PadButtons.RT, PadButtons.MENU))
-+            Mode.JUMP_BALL -> button && code == PadButtons.Y
-+            else -> el.bind == ControlElement.Bind.PAD_STICK_RIGHT || (button && (code in setOf(PadButtons.A, PadButtons.B,
-+                PadButtons.X, PadButtons.Y, PadButtons.MENU) || (m == Mode.OFFENSE && code == PadButtons.LB) ||
-+                (code == PadButtons.RT && !edgeRuns)))
-+        }
++        return el.bind == ControlElement.Bind.PAD_BUTTON && (code in setOf(PadButtons.A, PadButtons.B, PadButtons.X,
++            PadButtons.Y, PadButtons.RB, PadButtons.MENU) || (m == Mode.OFFENSE && code == PadButtons.LB) ||
++            (code == PadButtons.RT && !edgeRuns))
 +    }
 +}
 diff --git a/android-app/src/main/kotlin/com/K1rAQu/Machlator/PossessionSwitch.kt b/android-app/src/main/kotlin/com/K1rAQu/Machlator/PossessionSwitch.kt
-index 3748e2b..2f5afe5 100644
+index 3748e2b..9a6b171 100644
 --- a/android-app/src/main/kotlin/com/K1rAQu/Machlator/PossessionSwitch.kt
 +++ b/android-app/src/main/kotlin/com/K1rAQu/Machlator/PossessionSwitch.kt
-@@ -1,73 +1,76 @@
+@@ -1,73 +1,77 @@
  package com.K1rAQu.Machlator
  
 -import android.content.Context
@@ -284,7 +312,8 @@ index 3748e2b..2f5afe5 100644
 + * Reads the game's team values every frame or so and tells [Hud]. The picture is looked at twice a second, for the
 + * player's side.
   */
- class PossessionSwitch(private val game: SurfaceView, private val changed: () -> Unit) {
+-class PossessionSwitch(private val game: SurfaceView, private val changed: () -> Unit) {
++class PossessionSwitch(private val game: SurfaceView, private val changed: () -> Unit, private val layout: () -> Unit) {
      private val handler = Handler(Looper.getMainLooper())
      private var frame: Bitmap? = null
 -    private var last: Possession.Side? = null
@@ -308,6 +337,7 @@ index 3748e2b..2f5afe5 100644
 +                    Possession.defense = shown == Hud.Mode.DEFENSE
 +                    changed()
 +                }
++                layout()
 +                // The team screen tells the side. The values need not be zero there, so it is looked for all the time.
 +                if (!copying && now - copied > 400) {
 +                    copied = now
