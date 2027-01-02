@@ -1,0 +1,176 @@
+diff --git a/android-app/src/main/cpp/jni_bridge.cpp b/android-app/src/main/cpp/jni_bridge.cpp
+index cad7345..f4f05d1 100644
+--- a/android-app/src/main/cpp/jni_bridge.cpp
++++ b/android-app/src/main/cpp/jni_bridge.cpp
+@@ -1,3 +1,9 @@
++#include <mutex>
++#include <string>
++#include <vector>
++#include "game/engine_module.hpp"
++#include "game/game_profile.hpp"
++#include "loader/macho_mapper.hpp"
+ #include <android/native_window_jni.h>
+ #include <dirent.h>
+ #include <jni.h>
+@@ -1237,6 +1243,89 @@ Java_com_K1rAQu_Machlator_MachlatorJni_nativeSetScreenFill(JNIEnv* /*env*/, jcla
+     machlator::gfx::metal::set_screen_fill(fill);
+ }
+ 
++// ---- Debug: find where the game keeps possession --------------------------------------------------------------
++// Looks for bytes in the game's writable __DATA / __bss that hold one value while the left team has the ball and
++// another while the right one has it. The heap is not searched.
++namespace possession_scan {
++struct Range { std::string name; const uint8_t* at; size_t size; };
++struct Candidate { uint32_t range, offset; uint8_t value[2]; uint8_t misses; };
++std::mutex lock;
++std::vector<Range> ranges;
++std::vector<std::vector<uint8_t>> first;   // the bytes at the first observation
++std::vector<Candidate> found;
++int first_side = -1, last_side = -1, changes = 0, seen = 0;
++
++void on_mapped(machlator::loader::LoadedImage& img, const machlator::game::RunnerConfig&) {
++    std::lock_guard<std::mutex> hold(lock);
++    const std::string& path = img.parsed.path;
++    for (const auto& seg : img.mapped_segments) {
++        if (!(seg.initprot & 2) || seg.segname.rfind("__DATA", 0) != 0 || seg.segname == "__DATA_CONST") continue;
++        ranges.push_back({path.substr(path.rfind('/') + 1) + " " + seg.segname,
++                          reinterpret_cast<const uint8_t*>(seg.start), static_cast<size_t>(seg.size)});
++    }
++}
++machlator::game::ImageHookRegistration registration(&on_mapped);
++
++void reset() { first.clear(); found.clear(); first_side = last_side = -1; changes = seen = 0; }
++
++std::string observe(int side) {
++    std::lock_guard<std::mutex> hold(lock);
++    ++seen;
++    if (first_side < 0) {
++        for (const auto& r : ranges) first.emplace_back(r.at, r.at + r.size);
++        first_side = side;
++    } else if (!first.empty() && side != first_side) {
++        for (uint32_t r = 0; r < first.size(); ++r)
++            for (uint32_t i = 0; i < ranges[r].size; ++i) {
++                const uint8_t now = ranges[r].at[i];
++                if (now == first[r][i]) continue;
++                Candidate c{r, i, {0, 0}, 0};
++                c.value[first_side] = first[r][i];
++                c.value[side] = now;
++                found.push_back(c);
++            }
++        first.clear();
++        first.shrink_to_fit();
++    } else if (first.empty()) {
++        // A few misses are allowed: the game may change its value a moment before or after the scoreboard does.
++        size_t kept = 0;
++        for (Candidate c : found) {
++            if (ranges[c.range].at[c.offset] != c.value[side]) ++c.misses;
++            if (c.misses <= 2) found[kept++] = c;
++        }
++        found.resize(kept);
++    }
++    if (last_side >= 0 && side != last_side) ++changes;
++    last_side = side;
++    size_t total = 0;
++    for (const auto& r : ranges) total += r.size;
++    char line[200];
++    snprintf(line, sizeof line, "SCAN %zu KB, side %c, changes %d, reads %d\ncandidates: %s%zu", total / 1024,
++             side ? 'R' : 'L', changes, seen, first.empty() ? "" : "waiting for a change ", found.size());
++    std::string out = line;
++    // Flags and team numbers first: small values are the likely ones.
++    int shown = 0;
++    for (const auto& c : found) {
++        if (c.value[0] > 5 || c.value[1] > 5) continue;
++        snprintf(line, sizeof line, "\n%s +0x%x  L=%u R=%u", ranges[c.range].name.c_str(), c.offset, c.value[0], c.value[1]);
++        out += line;
++        if (++shown == 10) break;
++    }
++    return out;
++}
++}  // namespace possession_scan
++
++extern "C" JNIEXPORT jstring JNICALL
++Java_com_K1rAQu_Machlator_MachlatorJni_nativeScanObserve(JNIEnv* env, jclass /*clazz*/, jint side) {
++    return env->NewStringUTF(possession_scan::observe(side ? 1 : 0).c_str());
++}
++
++extern "C" JNIEXPORT void JNICALL
++Java_com_K1rAQu_Machlator_MachlatorJni_nativeScanReset(JNIEnv* /*env*/, jclass /*clazz*/) {
++    std::lock_guard<std::mutex> hold(possession_scan::lock);
++    possession_scan::reset();
++}
++
+ // The screen the game sees gets another size while it runs (in-game "full screen" switch).
+ extern "C" JNIEXPORT void JNICALL
+ Java_com_K1rAQu_Machlator_MachlatorJni_nativeSetDisplaySize(JNIEnv* /*env*/, jclass /*clazz*/, jint width,
+diff --git a/android-app/src/main/kotlin/com/K1rAQu/Machlator/MachlatorJni.kt b/android-app/src/main/kotlin/com/K1rAQu/Machlator/MachlatorJni.kt
+index 8bdd67c..78acd09 100644
+--- a/android-app/src/main/kotlin/com/K1rAQu/Machlator/MachlatorJni.kt
++++ b/android-app/src/main/kotlin/com/K1rAQu/Machlator/MachlatorJni.kt
+@@ -726,4 +726,8 @@ object MachlatorJni {
+     // written; call it off the UI thread, then end the process.
+     @JvmStatic
+     external fun nativeShutdown()
++
++    // Debug scanner (PossessionSwitch).
++    @JvmStatic external fun nativeScanObserve(side: Int): String
++    @JvmStatic external fun nativeScanReset()
+ }
+diff --git a/android-app/src/main/kotlin/com/K1rAQu/Machlator/PossessionSwitch.kt b/android-app/src/main/kotlin/com/K1rAQu/Machlator/PossessionSwitch.kt
+index 3748e2b..7721e50 100644
+--- a/android-app/src/main/kotlin/com/K1rAQu/Machlator/PossessionSwitch.kt
++++ b/android-app/src/main/kotlin/com/K1rAQu/Machlator/PossessionSwitch.kt
+@@ -2,10 +2,16 @@ package com.K1rAQu.Machlator
+ 
+ import android.content.Context
+ import android.graphics.Bitmap
++import android.graphics.Color
+ import android.os.Handler
+ import android.os.Looper
++import android.os.SystemClock
+ import android.view.PixelCopy
++import android.view.Gravity
+ import android.view.SurfaceView
++import android.view.ViewGroup
++import android.widget.FrameLayout
++import android.widget.TextView
+ 
+ /**
+  * Switches the skin between offense and defense by reading the game's picture. The player's side is read from the
+@@ -15,6 +21,29 @@ class PossessionSwitch(private val game: SurfaceView, private val changed: () ->
+     private val handler = Handler(Looper.getMainLooper())
+     private var frame: Bitmap? = null
+     private var last: Possession.Side? = null
++    private var lastBall: Possession.Side? = null
++    private var observed = 0L
++
++    // Debug scanner readout. A tap starts the search again.
++    private val readout = TextView(game.context).apply {
++        textSize = 10f
++        setTextColor(Color.YELLOW)
++        setBackgroundColor(0xAA000000.toInt())
++        text = "SCAN: waiting for the scoreboard"
++        setOnClickListener { MachlatorJni.nativeScanReset(); text = "SCAN: restarted" }
++    }
++
++    private fun scan(ball: Possession.Side?) {
++        val stable = ball != null && ball == lastBall
++        lastBall = ball
++        val now = SystemClock.uptimeMillis()
++        if (!stable || now - observed < 1000) return
++        observed = now
++        if (readout.parent == null) (game.parent as? ViewGroup)?.addView(readout,
++            FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_VERTICAL or Gravity.START))
++        readout.bringToFront()
++        readout.text = MachlatorJni.nativeScanObserve(if (ball == Possession.Side.RIGHT) 1 else 0)
++    }
+     private val prefs = game.context.getSharedPreferences("possession", Context.MODE_PRIVATE)
+     private var mine = if (prefs.getBoolean("my_side_away", false)) Possession.Side.LEFT else Possession.Side.RIGHT
+ 
+@@ -49,6 +78,7 @@ class PossessionSwitch(private val game: SurfaceView, private val changed: () ->
+                 if (result == PixelCopy.SUCCESS) {
+                     val pixel = { x: Int, y: Int -> bitmap.getPixel(x, y) }
+                     val ball = Possession.read(w, h, pixel)
++                    scan(ball)
+                     // The team screen is only looked for while no scoreboard shows, and must be seen twice in a row.
+                     val seen = if (ball == null) Possession.team(w, h, pixel) else null
+                     val team = seen.takeIf { it == last }
