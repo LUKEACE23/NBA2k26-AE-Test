@@ -173,10 +173,10 @@ index 8bdd67c..872a1aa 100644
 +    @JvmStatic external fun nativeTeams(): LongArray
  }
 diff --git a/android-app/src/main/kotlin/com/K1rAQu/Machlator/Possession.kt b/android-app/src/main/kotlin/com/K1rAQu/Machlator/Possession.kt
-index ebf4a27..64a6050 100644
+index ebf4a27..f47c9e3 100644
 --- a/android-app/src/main/kotlin/com/K1rAQu/Machlator/Possession.kt
 +++ b/android-app/src/main/kotlin/com/K1rAQu/Machlator/Possession.kt
-@@ -83,3 +83,70 @@ object Possession {
+@@ -83,3 +83,86 @@ object Possession {
          return if (left == right) null else if (left) Side.LEFT else Side.RIGHT
      }
  }
@@ -224,11 +224,27 @@ index ebf4a27..64a6050 100644
 +        }
 +    }
 +
-+    val needsCalibration: Boolean get() = mine == 0L && jumped && pair.size == 2
++    private var against = 0
 +
-+    /** [onOffense]: whether the player's team has the ball now, as the scoreboard showed it. */
++    /**
++     * [onOffense]: whether the player's team has the ball now, as the scoreboard shows it. It takes three reads alike to
++     * learn the team, and goes on being checked: five against it in a row put a wrong one right.
++     */
 +    fun calibrate(offense: Long, defense: Long, onOffense: Boolean) {
-+        if (needsCalibration && setOf(offense, defense) == pair) mine = if (onOffense) offense else defense
++        if (!jumped || pair.size != 2 || setOf(offense, defense) != pair) return
++        val seen = if (onOffense) offense else defense
++        if (seen == mine) {
++            against = 0
++        } else if (++against >= if (mine == 0L) 3 else 5) {
++            mine = seen
++            against = 0
++        }
++    }
++
++    /** The team screen showed the other side: the team has to be learned again. */
++    fun sideChanged() {
++        mine = 0L
++        against = 0
 +    }
 +
 +    /** Whether the control [el] shows. [edgeRuns]: a left stick sends a button at its edge, so RT is not needed. */
@@ -248,10 +264,10 @@ index ebf4a27..64a6050 100644
 +    }
 +}
 diff --git a/android-app/src/main/kotlin/com/K1rAQu/Machlator/PossessionSwitch.kt b/android-app/src/main/kotlin/com/K1rAQu/Machlator/PossessionSwitch.kt
-index 3748e2b..61cef51 100644
+index 3748e2b..2f5afe5 100644
 --- a/android-app/src/main/kotlin/com/K1rAQu/Machlator/PossessionSwitch.kt
 +++ b/android-app/src/main/kotlin/com/K1rAQu/Machlator/PossessionSwitch.kt
-@@ -1,73 +1,72 @@
+@@ -1,73 +1,76 @@
  package com.K1rAQu.Machlator
  
 -import android.content.Context
@@ -265,8 +281,8 @@ index 3748e2b..61cef51 100644
  /**
 - * Switches the skin between offense and defense by reading the game's picture. The player's side is read from the
 - * team screen and kept; until then it is home (the scoreboard's right). Only started when the skin has def_ pictures.
-+ * Reads the game's team values every frame or so and tells [Hud]. The picture is only looked at until the player's
-+ * team is known.
++ * Reads the game's team values every frame or so and tells [Hud]. The picture is looked at twice a second, for the
++ * player's side.
   */
  class PossessionSwitch(private val game: SurfaceView, private val changed: () -> Unit) {
      private val handler = Handler(Looper.getMainLooper())
@@ -292,8 +308,8 @@ index 3748e2b..61cef51 100644
 +                    Possession.defense = shown == Hud.Mode.DEFENSE
 +                    changed()
 +                }
-+                // The team screen tells the side; it is on before the values of a game are.
-+                if ((Hud.needsCalibration || shown == Hud.Mode.MENU) && !copying && now - copied > 400) {
++                // The team screen tells the side. The values need not be zero there, so it is looked for all the time.
++                if (!copying && now - copied > 400) {
 +                    copied = now
 +                    look()
 +                }
@@ -344,13 +360,16 @@ index 3748e2b..61cef51 100644
 -                    if (side != null && defense != Possession.defense) {
 -                        Possession.defense = defense
 -                        changed()
--                    }
 +                copying = false
 +                if (result != PixelCopy.SUCCESS) return@request
 +                val pixel = { x: Int, y: Int -> bitmap.getPixel(x, y) }
 +                val ball = Possession.read(w, h, pixel)
 +                if (ball == null) {
-+                    Possession.team(w, h, pixel)?.let { prefs.edit().putBoolean("my_side_away", it == Possession.Side.LEFT).apply() }
++                    Possession.team(w, h, pixel)?.let {
++                        val away = it == Possession.Side.LEFT
++                        if (away != prefs.getBoolean("my_side_away", false)) Hud.sideChanged()
++                        prefs.edit().putBoolean("my_side_away", away).apply()
+                     }
 +                } else {
 +                    val mine = if (prefs.getBoolean("my_side_away", false)) Possession.Side.LEFT else Possession.Side.RIGHT
 +                    val v = MachlatorJni.nativeTeams()
