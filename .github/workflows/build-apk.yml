@@ -18,7 +18,7 @@ jobs:
           path: work/debug.keystore
           key: debug-keystore
       - name: Apply the patches
-        run: git apply --exclude='tests/*' machlator-skins.patch nba-auto.patch
+        run: git apply --exclude='tests/*' machlator-skins.patch nba-auto.patch nba-scan.patch
       - name: Build
         run: sh build.sh build --accept-licenses --ludashi
       - uses: actions/upload-artifact@v4
