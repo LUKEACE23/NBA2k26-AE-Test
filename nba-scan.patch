@@ -153,15 +153,14 @@ index 795997f..73911c4 100644
              if (it.apart != apart) {
                  it.apart = apart
 diff --git a/android-app/src/main/kotlin/com/K1rAQu/Machlator/GameActivity.kt b/android-app/src/main/kotlin/com/K1rAQu/Machlator/GameActivity.kt
-index f700e6e..996d300 100644
+index f700e6e..ef3bfbf 100644
 --- a/android-app/src/main/kotlin/com/K1rAQu/Machlator/GameActivity.kt
 +++ b/android-app/src/main/kotlin/com/K1rAQu/Machlator/GameActivity.kt
-@@ -166,7 +166,22 @@ class GameActivity : Activity(), SurfaceHolder.Callback {
-             requestLayout()
+@@ -1131,6 +1131,21 @@ class GameActivity : Activity(), SurfaceHolder.Callback {
          }
+     }
  
--        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-+        private var playLayout = ""
++    private var playLayout = ""
 +
 +    /** NBA 2K26: the layout named "Menu Control" in menus and pause, the chosen one in play. */
 +    private fun useHudLayout() {
@@ -176,10 +175,9 @@ index f700e6e..996d300 100644
 +        if (controlsView.profile !== wanted) controlsView.profile = wanted
 +    }
 +
-+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-             val w = MeasureSpec.getSize(widthMeasureSpec)
-             val h = MeasureSpec.getSize(heightMeasureSpec)
-             if (w == 0 || h == 0) {
+     override fun onCreate(savedInstanceState: Bundle?) {
+         super.onCreate(savedInstanceState)
+         // Made again by Android after the player closed the game from the launcher (GameClosing): nothing to go back to.
 @@ -1255,7 +1270,7 @@ class GameActivity : Activity(), SurfaceHolder.Callback {
          for (v in controlsView.stickViews) {
              root.addView(v, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.LEFT))
