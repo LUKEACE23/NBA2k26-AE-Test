@@ -12,7 +12,7 @@ index cad7345..f4f05d1 100644
  #include <android/native_window_jni.h>
  #include <dirent.h>
  #include <jni.h>
-@@ -1237,6 +1243,89 @@ Java_com_K1rAQu_Machlator_MachlatorJni_nativeSetScreenFill(JNIEnv* /*env*/, jcla
+@@ -1237,6 +1243,88 @@ Java_com_K1rAQu_Machlator_MachlatorJni_nativeSetScreenFill(JNIEnv* /*env*/, jcla
      machlator::gfx::metal::set_screen_fill(fill);
  }
  
@@ -76,10 +76,9 @@ index cad7345..f4f05d1 100644
 +    snprintf(line, sizeof line, "SCAN %zu KB, side %c, changes %d, reads %d\ncandidates: %s%zu", total / 1024,
 +             side ? 'R' : 'L', changes, seen, first.empty() ? "" : "waiting for a change ", found.size());
 +    std::string out = line;
-+    // Flags and team numbers first: small values are the likely ones.
++    // Show all surviving candidates (up to 10) regardless of byte value.
 +    int shown = 0;
 +    for (const auto& c : found) {
-+        if (c.value[0] > 5 || c.value[1] > 5) continue;
 +        snprintf(line, sizeof line, "\n%s +0x%x  L=%u R=%u", ranges[c.range].name.c_str(), c.offset, c.value[0], c.value[1]);
 +        out += line;
 +        if (++shown == 10) break;
